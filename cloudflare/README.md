@@ -2,11 +2,11 @@
 
 This is an optional, independent deployment of the RingPermit approval relay. It uses a Cloudflare Worker with SQLite-backed Durable Object storage and the existing static web UI. It is not a Go binary running inside Cloudflare. The Go application remains the portable self-hosted reference.
 
-**Status:** local development / staged deployment recipe. No live Cloudflare deployment, custom domain, published connector or phone-delivery service is implied. Keep the demo explicitly simulated. FCM/Android or another real delivery transport must be added and verified before anyone can receive device calls.
+**Status:** [live web alpha](https://ringpermit.abhays02.tech). The landing page and both health endpoints returned HTTP 200; unauthenticated REST and MCP returned HTTP 401 on December 25, 2026. The public demo is simulated. Authenticated remote lifecycle tests, a published connector and real phone delivery are still pending.
 
 ## Architecture
 
-- A dedicated Worker named `ringpermit-edge` receives HTTP requests. The included configuration exposes only a dedicated `workers.dev` hostname; it has no Cloudflare zone routes or custom domains.
+- A dedicated Worker named `ringpermit-edge` receives HTTP requests. The checked-in configuration does not declare zone routes or custom domains. The deployed instance also has a dedicated custom hostname, `ringpermit.abhays02.tech`, configured in Cloudflare.
 - The Worker always runs before static content, so API requests cannot silently fall back to the HTML demonstration, and the Worker can apply security headers. Only files under `../web/public` are static assets; no code, environment files or database files are uploaded as assets.
 - `RELAY` binds to the exported `RingPermitStore` Durable Object. Migration `v1` creates a **SQLite** storage-backed class (supported by Workers Free). Its single logical instance owns the edge request state and serializes decisions; this initial version is one operator/owner, not a multi-tenant SaaS. Never treat the public demo as a tenant boundary or use an edge and Go instance interchangeably for the same pending request.
 - Owner and agent credentials are separate, high-entropy secrets. Agent credentials cannot approve an action; owner credentials are never given to agents. Requests that cannot be authenticated or safely resolved must fail closed. A delivered request, silence, an expired question, or a lost connection is never approval.
@@ -48,9 +48,9 @@ WRANGLER_SEND_METRICS=false npx --no-install wrangler deploy --dry-run --outdir 
 
 This validates packaging, not production uptime, data migrations on a remote namespace, or real delivery. Never replace `--dry-run` with a live deploy merely to complete a local test.
 
-## Optional deployment by the operator
+## Deploy your own instance
 
-These are manual instructions for a future separately authorized launch. No account change is needed to run the local preview.
+These are manual instructions for a separately authorized deployment of your own instance. No account change is needed to run the local preview.
 
 1. Verify the chosen account is on Workers Free with room in its limits, the intended Worker name is unused, and no existing services use this namespace. Select only the operator's intended personal account. Do not inspect or edit unrelated zones.
 2. Use the locally pinned Wrangler CLI to authenticate interactively in the approved context and confirm the intended account with `npx --no-install wrangler whoami`. Never publish account IDs, API tokens, bot tokens or owner tokens to GitHub.
@@ -59,6 +59,12 @@ These are manual instructions for a future separately authorized launch. No acco
 5. Only after approval and a passing staging test may the operator select an unused isolated custom subdomain. Do **not** modify portfolio apex/www DNS, JAMS, or existing production app routes. This configuration intentionally includes no custom domain. Never overwrite an existing Worker, zone mapping or state namespace to make a name available.
 
 Keep provider spending controls and quotas under the operator's control. Do not automatically upgrade plans, enable paid add-ons or run unbounded load tests.
+
+## Maintainer build workflow
+
+The hosted alpha is connected to `main` of `abhays02/ringpermit` through Workers Builds. The build root is `cloudflare`, the build command is `npm ci && npm test`, and deployment uses the pinned Wrangler CLI with two encrypted build credentials. The production hostname is managed on the Worker, not in the repository. The free `workers.dev` hostname is also enabled. Keep the two role secrets separate and never put production credentials in Codex test environments.
+
+For future build-watch filters, include `cloudflare/**` and `web/public/**` because the shared static assets are outside the build root. Verify the dashboard's current filters before narrowing them. Run the lockfile-backed tests from the build root before pushing runtime changes. The repository's portable Go relay is a separate deployment path.
 
 ## Free plan limits and caveats
 

@@ -16,7 +16,7 @@ This is an early alpha. Do not use it for consequential approvals.
 
 ## Try it without an account
 
-Open `web/public/index.html` locally in your browser. No server, account, model API or payment needed.
+[Try the browser demo](https://ringpermit.abhays02.tech). The call and decision are simulated; no real phone is contacted. No account, model API or payment needed. You can also open `web/public/index.html` locally.
 
 ## Run locally
 
@@ -44,7 +44,7 @@ Open [127.0.0.1:8080](http://127.0.0.1:8080). Never give your owner token to an 
 
 ## Cloudflare deployment
 
-The optional [Cloudflare edge adapter](cloudflare/README.md) runs on Workers and SQLite Durable Objects without replacing the Go relay. Local runtime tests and a deployment dry run pass. REST and three MCP tools work; A2A and phone delivery are not implemented on the edge yet. A live deployment is not verified.
+The optional [Cloudflare edge adapter](cloudflare/README.md) runs on Workers and SQLite Durable Objects without replacing the Go relay. The [web alpha](https://ringpermit.abhays02.tech) is deployed on Workers Free. The landing page, `/healthz`, `/readyz`, and unauthenticated REST/MCP rejection were checked over HTTPS. The authenticated lifecycle has been tested locally; native phone delivery and A2A are not implemented on the edge yet.
 
 ## Under the hood
 
