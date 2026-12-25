@@ -63,6 +63,13 @@ The server uses the official [MCP Go SDK](https://github.com/modelcontextprotoco
 - Evaluate [Telegram Serverless](docs/TELEGRAM-SERVERLESS.md). Developer access and gateway compatibility are pending.
 - Get an independent security review and document remaining limits before production.
 
+## Support the project
+
+RingPermit is MIT-licensed and runs locally without a Railway account.
+
+- [Try Railway with my referral link](https://railway.com?referralCode=6-EcUn). Eligible new accounts receive Railway credits, and I may earn a commission if you become a paying customer. Hosting costs depend on usage.
+- The one-click RingPermit template is not verified yet. See the [deployment guide](docs/DEPLOYMENT.md) for current setup options.
+
 ## License
 
 MIT. Dependencies retain their respective licenses. RingPermit is a new implementation; earlier open-source agent-call projects served as behavioral inspiration.
