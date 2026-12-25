@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="RingPermit is an open-source human handoff relay for AI agents. Try an interactive browser simulation of an agent asking for your approval.">
+  <meta name="theme-color" content="#f8f9fc">
+  <title>RingPermit — Your agents can finally reach you.</title>
+  <link rel="icon" type="image/svg+xml" href="assets/mark.svg">
+  <link rel="stylesheet" href="assets/landing.css">
+  <script src="assets/landing.js" defer></script>
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="2.6"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="m9 6-6 6 6 6m6-12 6 6-6 6"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/></symbol>
+    <symbol id="i-ring" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 5-3 7-3 7h18s-3-2-3-7M10 20h4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12 5 5L20 7"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-reply" viewBox="0 0 24 24"><path d="m9 9-5 5 5 5M4 14h11a5 5 0 1 0 0-10"/></symbol>
+    <symbol id="i-github" viewBox="0 0 24 24"><path d="M9 19c-4 1-4-2-6-2m12 5v-3.5a3 3 0 0 0-.8-2.3c3.2-.4 6.6-1.7 6.6-7.2A5.6 5.6 0 0 0 19.3 5a5.1 5.1 0 0 0-.2-3.9S17.8.8 15 3a13.2 13.2 0 0 0-7 0C5.2.8 3.9 1.1 3.9 1.1A5.1 5.1 0 0 0 3.7 5 5.6 5.6 0 0 0 2.2 9c0 5.5 3.4 6.8 6.6 7.2a3 3 0 0 0-.8 2.3V22"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="10" rx="3"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v2"/></symbol>
+    <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c1.5 5 4 7.5 9 9-5 1.5-7.5 4-9 9-1.5-5-4-7.5-9-9 5-1.5 7.5-4 9-9Z"/></symbol>
+    <symbol id="i-external" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 5v15M3 4h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5v15h-5c-2 0-4 1-4 2-1-1-2-2-4-2H3Z"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 1 3 6.2M4 5v7h7"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m7 10 5 5 5-5"/></symbol>
+    <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m5 5 7 7-7 7m9 0h6"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="6" cy="19" r="2"/><path d="M6 7v10m0-4c8 0 12-1 12-5"/></symbol>
+  </defs></svg>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="page header-inner">
+      <a href="./" class="brand" aria-label="RingPermit home"><img src="assets/mark.svg" alt="" width="31" height="31"><span>RingPermit</span></a>
+      <nav aria-label="Primary navigation"><a href="#experience">Experience</a><a href="#how">How it works</a><a href="docs/">Documentation</a></nav>
+      <a class="github-link" href="https://github.com/abhays02/ringpermit"><svg class="icon"><use href="#i-github"/></svg><span>Open source</span><svg class="icon external"><use href="#i-external"/></svg></a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero page">
+      <div class="hero-intro">
+        <h1><span class="title-line">The human</span><span class="title-line">in the <em>loop.</em></span></h1>
+        <p>Let your agent ask the right question at the right moment. Give it a decision, wherever you are, and get back to what matters.</p>
+        <div class="hero-actions">
+          <a class="button primary" href="#experience" id="try-demo"><svg class="icon"><use href="#i-play"/></svg>Experience a ring</a>
+          <a class="button text-button" href="docs/">Read the docs <svg class="icon"><use href="#i-arrow"/></svg></a>
+        </div>
+        <div class="intro-meta"><span class="live-dot"></span> Open-source alpha · Free browser demo</div>
+      </div>
+      <div class="hero-art" id="hero-art" aria-hidden="true">
+        <div class="art-grid"></div><div class="art-haze"></div>
+        <svg class="signal-path" viewBox="0 0 620 600" preserveAspectRatio="xMidYMid meet">
+          <path class="signal-base" d="M76 411 C126 411 144 222 312 296 S491 393 554 143" fill="none"/>
+          <path class="signal-live" d="M76 411 C126 411 144 222 312 296 S491 393 554 143" fill="none"/>
+          <circle cx="76" cy="411" r="4" fill="#a5c6ff"/><circle cx="554" cy="143" r="4" fill="#a5c6ff"/>
+        </svg>
+        <div class="floating-agent glass">
+          <div class="floating-icon"><svg class="icon"><use href="#i-terminal"/></svg></div>
+          <div><strong>Agent</strong><span>Needs your input</span></div>
+          <span class="pending-indicator"></span>
+        </div>
+        <div class="orb-field">
+          <div class="orbit orbit-1"></div><div class="orbit orbit-2"></div><div class="orbit orbit-3"></div>
+          <div class="orb">
+            <div class="orb-core">
+              <div class="orb-face"><i></i><i></i><span></span></div>
+              <span class="orb-highlight"></span>
+            </div>
+          </div>
+          <span class="orbit-satellite satellite-one"></span><span class="orbit-satellite satellite-two"></span>
+        </div>
+        <div class="float-result glass"><div class="result-icon"><svg class="icon"><use href="#i-check"/></svg></div><span>Decision received<small>Agent can continue</small></span></div>
+        <div class="art-copy"><span class="art-label"><span class="live-dot"></span> A better handoff</span><span class="art-note">A signal, not an interruption.</span></div>
+      </div>
+      <div class="hero-foot"><div><svg class="icon"><use href="#i-lock"/></svg> Human-controlled</div><div><svg class="icon"><use href="#i-branch"/></svg> Open protocols</div><div><svg class="icon"><use href="#i-code"/></svg> Go-first foundation</div><button class="motion-toggle" id="motion-toggle" type="button" aria-pressed="false"><svg class="icon"><use id="motion-icon" href="#i-pause"/></svg><span id="motion-label">Pause motion</span></button></div>
+    </section>
+
+    <section class="experience-section" id="experience">
+      <div class="page section-head">
+        <div><h2>When an agent<br>needs a decision.</h2><p>Choose an example and ring the preview. The whole conversation is simulated locally in your browser.</p></div>
+        <div class="mode-pill"><span class="live-dot"></span><strong>Interactive simulation</strong><span>Fictional data</span></div>
+      </div>
+      <div class="page lab" id="lab" data-state="idle">
+        <div class="lab-top">
+          <div class="lab-label"><span class="pulse-point"></span><strong>RingPermit</strong><span id="lab-status">Ready for a request</span></div>
+          <button type="button" class="reset-button" id="reset"><svg class="icon"><use href="#i-reset"/></svg>Reset</button>
+        </div>
+        <div class="lab-scene">
+          <div class="lab-left"><div class="sample-title">Choose a scenario</div>
+            <div class="scenario-tabs" role="group" aria-label="Example requests">
+              <button type="button" data-scenario="deploy" aria-pressed="true"><span><svg class="icon"><use href="#i-code"/></svg></span><span>Build approval<small>GitHub agent</small></span></button>
+              <button type="button" data-scenario="email" aria-pressed="false"><span><svg class="icon"><use href="#i-mail"/></svg></span><span>Draft review<small>Email agent</small></span></button>
+              <button type="button" data-scenario="research" aria-pressed="false"><span><svg class="icon"><use href="#i-search"/></svg></span><span>Task clarification<small>Research agent</small></span></button>
+            </div>
+            <div class="sample-info"><h3 id="scenario-title">Promote staging build</h3><p id="scenario-description">Build 42 passed its checks. The agent is waiting for permission to deploy.</p></div>
+          </div>
+          <div class="lab-center">
+            <div class="center-orbits" aria-hidden="true"><span></span><span></span><span></span></div>
+            <div class="mini-orb" aria-hidden="true"><div class="mini-face"><i></i><i></i><span></span></div></div>
+            <div id="call-shell" class="call-shell glass" aria-label="Simulated call interface">
+              <div class="call-head"><div class="caller-avatar"><svg class="icon"><use id="caller-icon" href="#i-code"/></svg></div><div><strong id="caller-name">GitHub agent</strong><span id="call-state">Ready to reach you</span></div><span class="call-signal" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+              <div class="call-panel" id="panel-idle">
+                <h3 id="idle-title">Promote staging build?</h3><p id="idle-summary">Build 42 passed its checks. Deploy the preview?</p>
+                <button class="button lab-start" type="button" id="start"><svg class="icon"><use href="#i-ring"/></svg><span id="start-label">Send test request</span></button>
+                <p class="panel-hint">No real call · No account needed</p>
+              </div>
+              <div class="call-panel" id="panel-ring" hidden>
+                <h3 id="incoming-title">Promote staging build?</h3><p id="incoming-summary">Build 42 passed its checks. Deploy the preview?</p>
+                <div class="decision-row">
+                  <button class="decision decline" id="decline" type="button"><svg class="icon"><use href="#i-x"/></svg>Decline</button>
+                  <button class="decision approve" id="approve" type="button"><svg class="icon"><use href="#i-check"/></svg>Approve</button>
+                </div>
+                <button class="reply-link" type="button" id="show-reply"><svg class="icon"><use href="#i-reply"/></svg> Reply instead</button>
+              </div>
+              <div class="call-panel" id="panel-reply" hidden>
+                <h3>What should the agent know?</h3><label class="sr-only" for="reply-text">Your reply</label>
+                <textarea id="reply-text" rows="3" maxlength="240" placeholder="Write a clarification..." required></textarea>
+                <button class="button lab-start" type="button" id="send-reply">Send reply <svg class="icon"><use href="#i-arrow"/></svg></button>
+                <button class="reply-link" type="button" id="back-reply">Back to request</button>
+              </div>
+              <div class="call-panel outcome-panel" id="panel-outcome" hidden>
+                <div id="outcome-icon" class="finish-icon"><svg class="icon"><use id="result-icon" href="#i-check"/></svg></div>
+                <h3 id="outcome-title">Approved</h3><p id="outcome-copy">The agent has received your decision.</p>
+                <button class="button complete-button" type="button" id="again">Try another request <svg class="icon"><use href="#i-arrow"/></svg></button>
+              </div>
+            </div>
+            <div class="call-caption"><svg class="icon"><use href="#i-lock"/></svg><span>Simulated interaction, never contacts a real phone</span></div>
+          </div>
+          <div class="lab-right"><div class="sample-title">Agent's perspective</div><ol id="timeline" class="timeline" aria-label="Request activity"><li><span></span><div><strong>Ready to ask</strong><small>No request has been sent.</small></div></li></ol>
+            <div id="result-status" class="result-status"><span class="state-dot"></span><div><strong id="status-title">Standing by</strong><p id="status-copy">Send a test request to see the handoff.</p></div></div>
+          </div>
+        </div>
+        <div class="lab-footer"><span><span class="live-dot"></span> Local browser only</span><span>No message, deployment, or payment occurs.</span></div>
+        <p id="announcement" class="sr-only" aria-live="polite" aria-atomic="true"></p>
+      </div>
+    </section>
+
+    <section class="page flow-section" id="how">
+      <div class="flow-intro"><h2>A pause with<br>a purpose.</h2><p>Agents work autonomously, but people retain the final say. One shared handoff turns a question into an explicit decision.</p></div>
+      <div class="flow-visual" id="flow-visual">
+        <div class="flow-line"><div class="flow-fill"></div></div>
+        <article><div class="flow-symbol"><svg class="icon"><use href="#i-terminal"/></svg></div><h3>An agent asks</h3><p>It sends context, a bounded request, and the question you need to answer.</p></article>
+        <article><div class="flow-symbol"><svg class="icon"><use href="#i-reply"/></svg></div><h3>You decide</h3><p>Approve, decline, or respond with more detail. Silence is never approval.</p></article>
+        <article><div class="flow-symbol"><svg class="icon"><use href="#i-check"/></svg></div><h3>Work moves on</h3><p>The agent receives your answer and continues only within your decision.</p></article>
+      </div>
+    </section>
+    <section class="dev-section" id="developers"><div class="page dev-inner">
+      <div class="dev-copy"><h2>One relay.<br>Open standards.</h2><p>RingPermit is a Go-first project built around MCP and Agent2Agent—without forcing a particular model or a paid voice provider.</p><a class="button inverse" href="docs/"><svg class="icon"><use href="#i-book"/></svg>Read the documentation <svg class="icon"><use href="#i-arrow"/></svg></a><a class="dev-source" href="https://github.com/abhays02/ringpermit">View the source <svg class="icon"><use href="#i-external"/></svg></a></div>
+      <div class="protocol-stack" id="protocol-stack"><div class="protocol-row"><div><span>MCP</span><small>Tools and approvals</small></div><span class="protocol-status">Go SDK</span></div><div class="protocol-connector"><i></i><span>Human handoff</span><i></i></div><div class="protocol-row bridge-row"><img src="assets/mark.svg" width="30" height="30" alt=""><div><span>RingPermit</span><small>Request · Decision · Resume</small></div><svg class="icon"><use href="#i-lock"/></svg></div><div class="protocol-connector"><i></i><span>Task coordination</span><i></i></div><div class="protocol-row"><div><span>Agent2Agent</span><small>Stateful agent collaboration</small></div><span class="protocol-status">Go SDK</span></div></div>
+    </div></section>
+    <section class="page setup-section" id="setup">
+      <div class="setup-heading"><h2>Try it today.<br>Build with it tomorrow.</h2><p>Start free in the browser. Run your own relay when you're ready. Native phone calls and production deployment are still being developed.</p></div>
+      <div class="setup-links"><a href="#experience"><span><strong>Try a simulated ring</strong><small>Free, no authentication required</small></span><svg class="icon"><use href="#i-arrow"/></svg></a><a href="docs/"><span><strong>Local setup and deployment</strong><small>Read the current alpha's documented limits</small></span><svg class="icon"><use href="#i-arrow"/></svg></a><a href="https://github.com/abhays02/ringpermit"><span><strong>Join the open-source project</strong><small>MIT licensed · Go relay</small></span><svg class="icon"><use href="#i-external"/></svg></a></div>
+    </section>
+  </main>
+  <footer class="page footer"><a class="brand" href="./"><img src="assets/mark.svg" alt="" width="24" height="24">RingPermit</a><span>Open-source alpha. Real phone delivery is not live.</span><div><a href="docs/">Documentation</a><a href="https://github.com/abhays02/ringpermit">GitHub</a></div></footer>
+</body>
+</html>
