@@ -1,0 +1,35 @@
+name: Alpha release checks
+# No automatic runs or paid resource provisioning. Maintainers run explicitly.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: alpha-checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@1af3b93b6815bc44a9784bd300feb67ff0d1eeb3 # v6.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version: "1.27.5"
+          cache: false
+      - run: go mod verify
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - name: Static production build
+        run: CGO_ENABLED=0 go build -mod=readonly -trimpath -o /tmp/ringpermit ./cmd/ringpermit
+      - name: Independent synthetic process smoke test
+        run: python3 deploy/smoke.py /tmp/ringpermit
+      - name: Reachability-aware Go vulnerability scan
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...

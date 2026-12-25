@@ -1,2 +1,68 @@
-# ringpermit
-A small Go relay that lets AI agents ask a human before they act. MCP and A2A support.
+# RingPermit
+
+Your agents can finally reach you.
+
+A small, self-hosted Go relay for agents that need a human decision. The agent asks, you decide, and it knows whether it can continue. Silence is never approval.
+
+## What works today
+
+This is an early alpha. Do not use it for consequential approvals.
+
+- The browser demo simulates an agent calling and receiving a response. All its data is fictional.
+- The Go server handles real request and decision state changes, with separate agent and owner credentials.
+- MCP includes `should_ask_human` for deciding when to interrupt you. It gives advice, not authority.
+- Requests are saved atomically in an owner-only JSON file. One server writer only; SQLite and PostgreSQL are planned.
+- Native phone notifications, production enrollment and end-to-end voice are not live.
+
+## Try it without an account
+
+Open `web/public/index.html` locally in your browser. No server, account, model API or payment needed.
+
+## Run locally
+
+Go 1.27.5:
+
+```sh
+go mod download
+go test ./...
+mkdir -p bin
+CGO_ENABLED=0 go build -trimpath -o bin/ringpermit ./cmd/ringpermit
+```
+
+Create two independent credentials for private local testing:
+
+```sh
+umask 077
+export RINGPERMIT_AGENT_TOKEN="$(openssl rand -hex 32)"
+export RINGPERMIT_OWNER_TOKEN="$(openssl rand -hex 32)"
+export RINGPERMIT_DATA_DIR="$(mktemp -d)"
+export RINGPERMIT_ADDR=127.0.0.1:8080
+./bin/ringpermit
+```
+
+Open [127.0.0.1:8080](http://127.0.0.1:8080). Never give your owner token to an agent. The [deployment guide](docs/DEPLOYMENT.md) includes an API walkthrough.
+
+## Under the hood
+
+- Pulse: Go relay, authenticated REST and MCP/A2A adapters.
+- Canvas: embedded web interface and fictional phone demo.
+- Harbor: Docker, Railway template configuration and release checks.
+- Human layer: deterministic question and approval policy, plus an unbuilt Android Compose prototype.
+
+The server uses the official [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) and [A2A Go SDK](https://github.com/a2aproject/a2a-go). Basic routing needs no LLM. The web interface is embedded in the Go binary, so Node is not needed at runtime.
+
+[Design](docs/DESIGN.md) · [Human layer](docs/HUMAN-LAYER.md) · [Security](docs/SECURITY.md) · [Deployment](docs/DEPLOYMENT.md)
+
+## What is left
+
+- Test expiry, idempotency, privilege boundaries, concurrent decisions and malformed requests.
+- Test MCP and A2A with independent clients.
+- Enforce question policy in the relay and verify scope binding end to end.
+- Add secure QR pairing and Firebase notifications; build Android and test locked-screen rings, accept and decline.
+- Publish a verified one-click Railway template with clear costs and a self-hosting option.
+- Evaluate [Telegram Serverless](docs/TELEGRAM-SERVERLESS.md). Developer access and gateway compatibility are pending.
+- Get an independent security review and document remaining limits before production.
+
+## License
+
+MIT. Dependencies retain their respective licenses. RingPermit is a new implementation; earlier open-source agent-call projects served as behavioral inspiration.
