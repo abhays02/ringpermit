@@ -53,7 +53,7 @@ The optional [Cloudflare edge adapter](cloudflare/README.md) runs on Workers and
 - [Harbor](.github/agents/harbor.agent.md): infrastructure, deployment and release checks.
 - [Human Layer](.github/agents/human-layer.agent.md): question policy, docs and Android approval experience.
 
-These are permanent, versioned agent profiles. On GitHub, select them through the agent picker when Copilot cloud agent is enabled. In Codex, use [AGENTS.md](AGENTS.md) to route work to the same roles. Profiles do not run automatically or represent separate GitHub users.
+These are permanent, versioned agent profiles. On GitHub, select them through the agent picker when Copilot cloud agent is enabled. Supported local Codex clients can load the same names from [`.codex/agents/`](.codex/agents); other Codex sessions can read [AGENTS.md](AGENTS.md) and the role profiles. Profiles do not run automatically or represent separate GitHub users.
 
 The server uses the official [MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk) and [A2A Go SDK](https://github.com/a2aproject/a2a-go). Basic routing needs no LLM. The web interface is embedded in the Go binary, so Node is not needed at runtime.
 
