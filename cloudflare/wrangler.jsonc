@@ -1,0 +1,26 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "ringpermit-edge",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-10-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // No routes or custom domains: deploy only to an isolated workers.dev service.
+  "assets": {
+    "directory": "../web/public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+  "durable_objects": {
+    "bindings": [
+      { "name": "RELAY", "class_name": "RingPermitStore" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["RingPermitStore"] }
+  ],
+  "secrets": {
+    "required": ["RINGPERMIT_OWNER_TOKEN", "RINGPERMIT_AGENT_TOKEN"]
+  },
+  "observability": { "enabled": false }
+}

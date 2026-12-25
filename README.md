@@ -42,6 +42,10 @@ export RINGPERMIT_ADDR=127.0.0.1:8080
 
 Open [127.0.0.1:8080](http://127.0.0.1:8080). Never give your owner token to an agent. The [deployment guide](docs/DEPLOYMENT.md) includes an API walkthrough.
 
+## Cloudflare deployment
+
+The optional [Cloudflare edge adapter](cloudflare/README.md) runs on Workers and SQLite Durable Objects without replacing the Go relay. Local runtime tests and a deployment dry run pass. REST and three MCP tools work; A2A and phone delivery are not implemented on the edge yet. A live deployment is not verified.
+
 ## Under the hood
 
 - Pulse: Go relay, authenticated REST and MCP/A2A adapters.
