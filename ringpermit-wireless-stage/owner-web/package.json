@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild owner.js --bundle --minify --outfile=dist/owner.js && cp index.html owner.css dist/"
+    "build": "esbuild owner.js --bundle --minify --outfile=dist/owner.js && cp index.html owner.css dist/",
+    "pages": "node pages.mjs"
   },
   "dependencies": {
     "esbuild": "0.28.2",

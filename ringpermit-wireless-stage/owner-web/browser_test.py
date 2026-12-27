@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from urllib.parse import urlsplit
 
-origin = "https://owner.invalid"
+origin = "https://owner-fixture.pages.dev"
 fixture = """
 const initializeApp=x=>x, initializeAuth=()=>({}), inMemoryPersistence={}, browserPopupRedirectResolver={};
 class GoogleAuthProvider { setCustomParameters(){} }
@@ -13,6 +13,7 @@ async function signInWithPopup(auth){
 }
 async function signOut(auth){auth.currentUser=null}
 """
+headers_static=dict(line.strip().split(": ",1) for line in Path("_headers").read_text().splitlines() if ": " in line)
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path="/usr/bin/chromium",args=["--disable-background-networking"])
     for simulated in (False,True):
@@ -20,13 +21,15 @@ with sync_playwright() as pw:
         requests, unexpected = [], []
         def route(r):
             url = urlsplit(r.request.url)
-            if url.hostname == "owner.invalid":
+            if url.hostname == "owner-fixture.pages.dev":
                 if url.path == "/config.json":
+                    if Path("dist/config.json").exists():
+                        return r.fulfill(path="dist/config.json")
                     return r.fulfill(json={"origin":origin,"apiKey":"synthetic","appId":"synthetic"})
                 if simulated and url.path == "/owner.js":
                     return r.fulfill(content_type="application/javascript",body=fixture+"\n".join(Path("owner.js").read_text().splitlines()[2:]))
                 if url.path in ["/","/owner.js","/owner.css"]:
-                    return r.fulfill(path="dist/"+(url.path[1:] or "index.html"))
+                    return r.fulfill(headers=headers_static,path="dist/"+(url.path[1:] or "index.html"))
             if simulated and url.path == "/human/device":
                 headers={"Access-Control-Allow-Origin":origin,"Access-Control-Allow-Headers":"authorization,content-type,x-ringpermit-confirm","Access-Control-Allow-Methods":"POST"}
                 if r.request.method=="OPTIONS":
