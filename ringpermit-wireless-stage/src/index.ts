@@ -1,3 +1,4 @@
+import {plugin, resource, discovery} from "./plugin";
 import { Mobile } from "./mobile";
 import { DurableObject } from "cloudflare:workers";
 import { Store } from "./store";
@@ -32,6 +33,7 @@ export class RingPermitStore extends DurableObject<Env> {
  async fetch(request:Request):Promise<Response>{
    try {
      const url=new URL(request.url);
+     if(url.pathname===resource||url.pathname===discovery)return await plugin(request,this.env,this.mobile);
      if(url.pathname.startsWith("/mobile/"))return await this.mobile.route(request,url.pathname.slice(7));
      if(url.pathname==="/readyz"&&request.method==="GET")return configured(this.env)?response(healthy):fault(503,"not_configured");
      const ep=endpoint(url.pathname,request.method);
@@ -68,7 +70,7 @@ const worker={
        const stub=env.RELAY.get(env.RELAY.idFromName(singleton));
        return protect(await stub.fetch(request));
      }
-     if(path.startsWith("/mobile/") && configured(env))return protect(await env.RELAY.get(env.RELAY.idFromName(singleton)).fetch(request));
+     if((path.startsWith("/mobile/")||path===resource||path===discovery) && configured(env))return protect(await env.RELAY.get(env.RELAY.idFromName(singleton)).fetch(request));
      if(unsupported(path))return protect(fault(501,"a2a_not_implemented"));
      // Known dynamic routes fail closed, never fall through to a static asset.
      if(dynamic(path)){

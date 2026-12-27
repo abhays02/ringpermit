@@ -1,4 +1,5 @@
 export interface Env {
+  PLUGIN_OAUTH?: string;
   RELAY: DurableObjectNamespace;
   ASSETS?: Fetcher;
   RINGPERMIT_AGENT_TOKEN?: string;

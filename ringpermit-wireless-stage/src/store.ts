@@ -55,7 +55,7 @@ export class Store {
     return r;
   }
   onCreated?: (r:RequestView)=>void;
-  async create(key:unknown,input:unknown):Promise<RequestView>{
+  async create(key:unknown,input:unknown,plugin?:{beforeInsert:()=>void}):Promise<RequestView>{
     if(typeof key!=="string"||!key||enc.encode(key).length>128||/[\r\n]/.test(key))throw new HttpError(400,"invalid_input");
     const m=object(input,["title","description","expires_in_seconds"]);
     if(typeof m.title!=="string" || (m.description!==undefined&&typeof m.description!=="string"))throw new HttpError(400,"invalid_input");
@@ -63,7 +63,7 @@ export class Store {
     const seconds=m.expires_in_seconds===undefined||m.expires_in_seconds===0?120:m.expires_in_seconds;
     if(!title||!validString(title,160)||!validString(description,2048)||typeof seconds!=="number"||!Number.isInteger(seconds)||seconds<5||seconds>3600)
       throw new HttpError(400,"invalid_input");
-    const [kd,digest]=await Promise.all([sha256("agent\0"+key),sha256(JSON.stringify({title,description,expires_in_seconds:seconds}))]);
+    const [kd,digest]=await Promise.all([sha256((plugin?"plugin\0":"agent\0")+key),sha256(JSON.stringify({title,description,expires_in_seconds:seconds}))]);
     let fresh=false;
     const result=this.storage.transactionSync(()=>{
       const now=Date.now();this.expire(now);
@@ -74,11 +74,12 @@ export class Store {
       }
       const n=this.sql.exec<{n:number}>("SELECT COUNT(*) AS n FROM requests").one().n;
       if(n>=MAX_RECORDS)throw new HttpError(507,"capacity");
+      plugin?.beforeInsert();
       const id=crypto.randomUUID().replaceAll("-","");
       this.sql.exec("INSERT INTO requests(id,key_digest,input_digest,title,description,state,created_at,expires_at) VALUES(?,?,?,?,?,'pending',?,?)",id,kd,digest,title,description,now,now+seconds*1000);
       fresh=true; return view(this.require(id));
     });
-    if(fresh)this.onCreated?.(result);
+    if(fresh&&!plugin)this.onCreated?.(result);
     return result;
   }
   get(id:string):RequestView{
