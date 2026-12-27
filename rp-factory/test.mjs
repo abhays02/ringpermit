@@ -57,6 +57,20 @@ const send = (text) => ({
   },
 });
 try {
+  // Missing IDs must fail before discovery, without requiring a server or token.
+  await new Promise((resolve, reject) =>
+    execFile("./.local/client", [], { env: {}, timeout: 12000 }, (err, out, stderr) => {
+      try {
+        assert.equal(err?.code, 2);
+        assert.equal(out, "");
+        assert.match(stderr, /^Usage: client <relay-id>\s*$/);
+        resolve();
+      } catch (failure) {
+        reject(failure);
+      }
+    }),
+  );
+  console.log("PASS client missing relay ID");
   launch("./.local/relay", [], {
     RINGPERMIT_DATA_DIR: root + "/data",
     RINGPERMIT_ADDR: relay.slice(7),
