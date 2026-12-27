@@ -1,0 +1,81 @@
+<!doctype html><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; media-src blob:">
+<p id="state">Connecting to local tone generator…</p>
+<audio autoplay></audio>
+<script>
+'use strict';
+// No external signaling or ICE services. Only these two objects receive SDP.
+const state=document.querySelector('#state'), player=document.querySelector('audio');
+const peers=[], tracks=[], timers=[];
+let context, ended=false;
+function stop(){
+  if(ended)return;
+  ended=true;
+  timers.forEach(clearTimeout);
+  tracks.forEach(t=>t.stop());
+  peers.forEach(p=>p.close());
+  player.srcObject=null;
+  if(context) context.close();
+  state.textContent='Ended';
+  document.title='ended';
+}
+window.addEventListener('pagehide',stop);
+window.addEventListener('unhandledrejection',stop);
+window.addEventListener('error',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+async function start(){
+  timers.push(setTimeout(stop,30000));
+  const mic=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  if(ended){mic.getTracks().forEach(t=>t.stop());return}
+  const input=mic.getAudioTracks()[0];
+  tracks.push(input);
+  input.onended=stop;
+  input.onmute=stop;
+  context=new AudioContext();
+  const tone=context.createOscillator(), volume=context.createGain();
+  volume.gain.value=0.025;
+  const dest=context.createMediaStreamDestination();
+  tone.connect(volume).connect(dest);
+  tone.start();
+  tracks.push(...dest.stream.getTracks());
+  for(let i=0;i<2;i++){
+    const pc=new RTCPeerConnection({iceServers:[]});
+    peers.push(pc);
+    pc.onconnectionstatechange=()=>{
+      if(['closed','failed','disconnected'].includes(pc.connectionState))stop();
+    };
+    pc.ontrack=e=>{
+      tracks.push(e.track);
+      e.track.onended=stop;
+      if(i===0){player.srcObject=e.streams[0];player.play().catch(stop)}
+    };
+  }
+  const [phone,fixture]=peers;
+  timers.push(setInterval(()=>{if(peers.some(p=>p.signalingState==="closed"))stop()},200));
+  phone.addTrack(input,mic);
+  fixture.addTrack(dest.stream.getAudioTracks()[0],dest.stream);
+  for(const [a,b] of [[phone,fixture],[fixture,phone]]){
+    const queue=[];
+    a.onicecandidate=e=>{
+      if(!e.candidate||ended)return;
+      if(b.remoteDescription)b.addIceCandidate(e.candidate).catch(stop);
+      else queue.push(e.candidate);
+    };
+    await a.setLocalDescription(a===phone?await a.createOffer():await a.createAnswer());
+    await b.setRemoteDescription(a.localDescription);
+    for(const c of queue)await b.addIceCandidate(c);
+  }
+  async function check(){
+    if(ended)return;
+    if(peers.some(p=>p.connectionState==="closed"))return stop();
+    const stats=await Promise.all(peers.map(p=>p.getStats()));
+    if(stats.every(s=>Array.from(s.values()).some(r=>r.type==='inbound-rtp'&&r.packetsReceived>0))){
+      state.textContent='Local audio packets received both ways. No remote person.';
+    }
+    if(!ended)timers.push(setTimeout(check,500));
+  }
+  check();
+}
+start().catch(stop);
+</script>

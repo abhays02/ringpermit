@@ -1,0 +1,11 @@
+{
+  "federated_credentials": [
+    {
+      "binding": "FCM_GCP",
+      "provider": "gcp",
+      "workload_identity_provider": "projects/658674980315/locations/global/workloadIdentityPools/ringpermit-stage/providers/cloudflare-stage",
+      "service_account": "ringpermit-fcm-sender@ringpermit-dev.iam.gserviceaccount.com",
+      "scopes": ["https://www.googleapis.com/auth/firebase.messaging"]
+    }
+  ]
+}

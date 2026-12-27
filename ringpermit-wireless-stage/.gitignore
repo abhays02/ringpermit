@@ -1,0 +1,8 @@
+node_modules
+.home/
+.test-dist/
+.wrangler/
+.env*
+.dev.vars*
+__pycache__/
+secrets*.json

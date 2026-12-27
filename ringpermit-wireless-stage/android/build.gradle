@@ -1,0 +1,15 @@
+plugins { id 'com.android.application' version '8.8.2' }
+android {
+ namespace 'com.ringpermit.demo'
+ compileSdk 35
+ buildToolsVersion '35.0.0'
+ defaultConfig { applicationId 'com.ringpermit.demo'; minSdk 26; targetSdk 35; versionCode 8; versionName '0.8-voice-alert' }
+ buildTypes { debug { signingConfig null } }
+}
+dependencies {
+ implementation 'com.google.firebase:firebase-messaging:24.1.1'
+ testImplementation 'junit:junit:4.13.2'
+ testImplementation 'org.json:json:20240303'
+}
+dependencies { testImplementation 'org.robolectric:robolectric:4.14.1' }
+android.testOptions.unitTests.all { systemProperty 'robolectric.dependency.dir', file('../../runtime').absolutePath }
