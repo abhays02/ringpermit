@@ -1,0 +1,19 @@
+{
+  "name": "ringpermit-factory",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@hono/node-server": "2.2.0",
+    "@mastra/code-sdk": "1.24.1",
+    "@mastra/core": "1.91.0",
+    "@mastra/factory": "0.35.1",
+    "@mastra/hono": "1.7.33",
+    "@mastra/libsql": "1.35.1",
+    "@mastra/server": "1.91.0",
+    "hono": "4.13.28"
+  },
+  "scripts": {
+    "test": "sh run.sh",
+    "start": "sh run.sh --serve"
+  }
+}
