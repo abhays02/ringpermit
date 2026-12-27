@@ -44,8 +44,8 @@ export class Mobile{
    return s;
   };
   if(!current())return;
-  let token:string;
-  try{token=await this.sender.token();}
+  let deliver:Awaited<ReturnType<Sender["prepare"]>>;
+  try{deliver=await this.sender.prepare();}
   catch{
    const failed=current();
    if(failed)this.write("voice",{...failed,alert:"send_failed"});
@@ -57,34 +57,20 @@ export class Mobile{
   let alert="expired";
   if(ttl>=1 && s.agent>Date.now()){
    try{
-    const res=await this.deliver(token,device,{voice_id:id,expires_ms:String(s.expires)},ttl);
+    const res=await deliver(device.fcm,{voice_id:id,expires_ms:String(s.expires)},ttl);
     alert=res.ok?"provider_accepted":"provider_rejected";
    }catch{alert="send_failed";}
   }
   const latest=current();
   if(latest)this.write("voice",{...latest,alert});
  }
- async deliver(token:string,d:Binding,data:Record<string,string>,ttl:number){
-  let res:Response;
-  try{
-   res=await fetch("https://fcm.googleapis.com/v1/projects/ringpermit-dev/messages:send",{
-    method:"POST",redirect:"manual",signal:AbortSignal.timeout(5000),headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},
-    body:JSON.stringify({message:{token:d.fcm,data,android:{priority:"HIGH",ttl:ttl+"s"}}})
-   });
-  }catch{
-   this.sender.result(token,503);
-   throw Error("sender unavailable");
-  }
-  this.sender.result(token,res.status);
-  return res;
- }
  async send(r:RequestView,d:Binding){
   await this.ctx.storage.sync();
-  const token=await this.sender.token();
+  const deliver=await this.sender.prepare();
   const current=this.read<Binding>("device");
   const ttl=Math.floor((Date.parse(r.expires_at)-Date.now())/1000);
   if(ttl<1||current?.digest!==d.digest||current.fcm!==d.fcm||this.store.get(r.id).state!=="pending")return;
-  const res=await this.deliver(token,d,{request_id:r.id},ttl);
+  const res=await deliver(d.fcm,{request_id:r.id},ttl);
   this.write("status",{id:r.id,result:res.status});
  }
  async route(req:Request,path:string){

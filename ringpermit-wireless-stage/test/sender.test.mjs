@@ -134,3 +134,46 @@ test('workerd signs locally, uses the exchanged token for FCM and suppresses rev
     assert.equal(exchanges,1);
   }finally{release();await mf.dispose()}
 });
+
+test('federated fetch fixes the destination and never supplies its own bearer',async t=>{
+  const network=t.mock.method(globalThis,'fetch',async()=>{throw Error('unexpected fallback')});
+  let calls=0;
+  const binding={async fetch(url,init){
+    calls++;
+    assert.equal(this,binding);
+    assert.equal(url,'https://fcm.googleapis.com/v1/projects/ringpermit-dev/messages:send');
+    assert.equal(init.redirect,'manual');
+    assert.equal(init.method,'POST');
+    assert(!init.headers.has('Authorization'));
+    assert.deepEqual(JSON.parse(init.body).message.data,{request_id:'fixture'});
+    return Response.json({});
+  }};
+  const sender=new Sender({FCM_GCP:binding,FCM_ACCESS_TOKEN:randomUUID()});
+  await assert.rejects(sender.token());
+  const send=await sender.prepare();
+  assert((await send('fixture',{request_id:'fixture'},15)).ok);
+  assert.equal(calls,1);
+  assert.equal(network.mock.callCount(),0);
+});
+
+test('broken federation cannot downgrade to JWT or manual tokens',async t=>{
+  const network=t.mock.method(globalThis,'fetch',async()=>Response.json({}));
+  for(const legacy of [env,{FCM_ACCESS_TOKEN:randomUUID()}]){
+    for(const invalid of [null,{},undefined])
+      await assert.rejects(new Sender({...legacy,FCM_GCP:invalid}).prepare());
+    for(const status of [0,401,403,429,503]){
+      let calls=0;
+      const sender=new Sender({...legacy,FCM_GCP:{fetch:async()=>{
+        calls++;
+        if(!status)throw Error('sensitive mock detail');
+        return new Response(null,{status});
+      }}});
+      const deliver=await sender.prepare();
+      if(status)assert.equal((await deliver('fixture',{},5)).status,status);
+      else await assert.rejects(deliver('fixture',{},5),{message:'sender unavailable'});
+      await assert.rejects(sender.prepare());
+      assert.equal(calls,1);
+    }
+  }
+  assert.equal(network.mock.callCount(),0);
+});

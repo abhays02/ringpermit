@@ -11,6 +11,7 @@ const valid = (token:unknown):token is string =>
   typeof token==="string" && /^[a-zA-Z0-9._~+/-]{1,4096}={0,2}$/.test(token);
 
 export interface SenderEnv {
+  FCM_GCP?:{fetch(url:string,init:RequestInit):Promise<Response>};
   FCM_SERVICE_ACCOUNT_JSON?:string;
   FCM_ACCESS_TOKEN?:string;
 }
@@ -67,6 +68,7 @@ export class Sender {
   private failures=0;
   constructor(private env:SenderEnv){}
   get configured(){
+    if("FCM_GCP" in this.env)return typeof this.env.FCM_GCP?.fetch==="function";
     return this.env.FCM_SERVICE_ACCOUNT_JSON!==undefined
       ? !!this.env.FCM_SERVICE_ACCOUNT_JSON && this.env.FCM_ACCESS_TOKEN===undefined
       : valid(this.env.FCM_ACCESS_TOKEN);
@@ -75,7 +77,32 @@ export class Sender {
     this.cache=undefined;
     this.retryAt=Date.now()+Math.min(300000,30000*2**Math.min(4,this.failures++));
   }
+  // Resolve authorization before Mobile rechecks the pairing and expiry.
+  async prepare(){
+    if(!this.configured || Date.now()<this.retryAt)throw Error("sender unavailable");
+    const binding=this.env.FCM_GCP;
+    const token=binding?undefined:await this.token();
+    return async (device:string,data:Record<string,string>,ttl:number)=>{
+      if(Date.now()<this.retryAt)throw Error("sender unavailable");
+      const url="https://fcm.googleapis.com/v1/projects/ringpermit-dev/messages:send";
+      const headers=new Headers({"Content-Type":"application/json"});
+      if(token)headers.set("Authorization","Bearer "+token);
+      const init:RequestInit={
+        method:"POST",redirect:"manual",signal:AbortSignal.timeout(5000),headers,
+        body:JSON.stringify({message:{token:device,data,android:{priority:"HIGH",ttl:ttl+"s"}}})
+      };
+      try{
+        const res=binding?await binding.fetch(url,init):await fetch(url,init);
+        this.result(token,res.status);
+        return res;
+      }catch{
+        this.result(token,503);
+        throw Error("sender unavailable");
+      }
+    };
+  }
   async token():Promise<string>{
+    if("FCM_GCP" in this.env)throw Error("sender unavailable");
     if(!this.configured || Date.now()<this.retryAt)throw Error("sender unavailable");
     if(this.env.FCM_ACCESS_TOKEN)return this.env.FCM_ACCESS_TOKEN;
     if(this.cache && Date.now()<this.cache.refresh)return this.cache.token;
@@ -90,8 +117,8 @@ export class Sender {
     }
     return this.pending;
   }
-  result(token:string,status:number){
-    if(this.cache?.token!==token && this.env.FCM_ACCESS_TOKEN!==token)return;
+  result(token:string|undefined,status:number){
+    if(token!==undefined && this.cache?.token!==token && this.env.FCM_ACCESS_TOKEN!==token)return;
     if(status===401 || status===403 || status===429 || status>=500){
       if(Date.now()>=this.retryAt)this.block();
     }else if(status===200)this.failures=0;
