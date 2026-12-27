@@ -116,6 +116,15 @@ try {
     await request(decision, agent, { decision: "approve" }, 403);
     await request(decision, owner, { decision: "reject" });
     assert.match(await command("status " + id), /TASK_STATE_REJECTED/);
+    if (!process.argv.includes("--serve")) {
+      // Replaying a terminal decision must never reopen the relay task.
+      await request(decision, owner, { decision: "reject" }, 409);
+      await request(decision, owner, { decision: "approve" }, 409);
+      const reads = await Promise.all([command("status " + id), command("status " + id)]);
+      for (const result of reads) {
+        assert.equal(result, "relay-id=" + id + " TASK_STATE_REJECTED");
+      }
+    }
     const answer = await new Promise((resolve, reject) =>
       execFile(
         "./.local/client",

@@ -1,16 +1,20 @@
 # RingPermit private Factory host
 
-Run in /workspace/rp-factory only. Node 24.22.3, npm 11.19.1 and Go 1.27.5 were used. The sibling RingPermit checkout supplies the relay and the a2a-go/v2 dependency graph at 77873a6. The runner uses the existing offline Go caches and writes binaries only to .local here.
+Run from the RingPermit checkout on a POSIX system with Go, Node.js and npm on PATH. Tested on Linux with Go 1.27.5, Node 24.22.3 and npm 11.19.1. Install the required Go toolchain before running. The runner uses the parent Go module and also supports a standalone Factory directory beside a ringpermit checkout.
+
+From the repository root, populate the dependency caches once. These install steps require registry access or cached packages. Skip them when dependencies are already installed.
 
 ```sh
-cd /workspace/rp-factory
-# Only for a fresh install
-HOME="$PWD/.local" npm ci --ignore-scripts --no-audit --no-fund
+GOWORK=off go mod download
+cd rp-factory
+npm ci --ignore-scripts --no-audit --no-fund
 npm test
 npm start
 ```
 
-Both commands build the relay and independent Go client. They run a disposable synthetic request, owner rejection and status check. Only start keeps the processes alive. Ctrl-C stops them and removes the temporary credentials and relay data. Never supply production credentials. Use a private machine and leave both ports unforwarded.
+The runner builds the Go client and relay offline with read-only module files and writes binaries under the ignored .local directory. It respects the Go cache locations reported by go env. The Node harness starts with only PATH and a local HOME. No Cloudflare, Firebase or model credentials are needed. The local relay and the wireless Worker have separate state. This test does not connect to a deployed Worker or a phone.
+
+Both npm test and npm start build the relay and independent Go client. They run a disposable synthetic request, owner rejection and status check. Only start keeps the processes alive. Ctrl-C stops them and removes the temporary credentials and relay data. Never supply production credentials. Use a private machine and leave both ports unforwarded.
 
 The Go relay listens on 127.0.0.1 port 17411. Mastra listens on 127.0.0.1 port 17412. The console reports a private client file path, never its contents. A client reads that file as a bearer token. Use A2A-Version 1.0 and Authorization Bearer on both routes.
 
