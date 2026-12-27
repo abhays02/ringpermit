@@ -9,6 +9,17 @@ import static com.ringpermit.demo.AudioLabActivity.Phase.*;
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk=35,manifest=Config.NONE,application=PushApp.class)
 public class AudioLabTest {
+    @Test public void incomingCallNeedsVisibleAcceptance(){
+        android.content.Intent intent=new android.content.Intent()
+            .putExtra("voice","aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee");
+        AudioLabActivity a=Robolectric.buildActivity(AudioLabActivity.class,intent).setup().get();
+        assertEquals(IDLE,a.phase);
+        assertEquals("Answer voice call",a.answer.getText().toString());
+        assertEquals("null",a.new PhoneBridge().exchange("invite",""));
+        assertEquals("null",a.new PhoneBridge().exchange("offer",""));
+        assertEquals("null",a.new PhoneBridge().exchange("poll",""));
+    }
+
     @Test public void launchAndForgedResultNeverActivate(){
         AudioLabActivity a=Robolectric.buildActivity(AudioLabActivity.class).setup().get();
         assertEquals(IDLE,a.phase);

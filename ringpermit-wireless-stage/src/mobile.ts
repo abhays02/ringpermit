@@ -1,3 +1,4 @@
+import {voice} from "./voice";
 import {authenticate,readJSON,response,fault,sha256,object} from "./http";
 import type {Env} from "./http";
 import type {Store,RequestView} from "./store";
@@ -43,6 +44,13 @@ export class Mobile{
    this.write("invite",{digest,until:Date.now()+300000});
    return response({code,expires_in:300});
   }
+  if(op==="POST /voice-agent"){
+   if(await authenticate(req,this.env)!=="agent")return fault(403,"forbidden");
+   const input=await readJSON(req);
+   this.store.rate("agent");
+   if(!this.read("device"))return fault(409,"unpaired");
+   return voice(this.db,true,input);
+  }
   if(op==="POST /claim"){
    if(await authenticate(req,this.env)!=="agent")return fault(403,"forbidden");
    const {id}=object(await readJSON(req),["id"]);
@@ -67,6 +75,7 @@ export class Mobile{
   const d=this.read<Binding>("device");
   if(!d||d.digest!==digest)return fault(401,"revoked");
   this.store.rate("owner");
+  if(op==="POST /voice")return voice(this.db,false,data);
   if(op==="POST /unlink"){this.db.exec("DELETE FROM mobile");return response({revoked:true});}
   if(op==="POST /push"){
    const {fcm}=object(data,["fcm"]);

@@ -41,6 +41,24 @@ public class WirelessActivity extends Activity {
        }).start();
      });return;
    }
+   button("Check for voice call",v->{
+     v.setEnabled(false);
+     new Thread(()->{
+       try {
+         Relay relay=Vault.load(this);
+         if(!relay.origin.equals(AudioLabActivity.STAGE))throw new IOException();
+         String result=relay.call("/voice",new org.json.JSONObject().put("op","incoming"));
+         String id=new org.json.JSONObject(result).optString("id","");
+         runOnUiThread(()->{
+           v.setEnabled(true);
+           if(!id.matches("[a-f0-9-]{36}"))status.setText("No incoming call.");
+           else if(hasWindowFocus())startActivity(new Intent(this,AudioLabActivity.class).putExtra("voice",id));
+         });
+       } catch(Exception e){
+         runOnUiThread(()->{v.setEnabled(true);status.setText("Voice service unavailable.");});
+       }
+     }).start();
+   });
    button("Local audio test (no caller)",v->startActivity(new Intent(this,AudioLabActivity.class)));
    button("Review pending requests",v->{
      if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)

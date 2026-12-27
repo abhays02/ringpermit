@@ -17,13 +17,33 @@ public final class AudioLabActivity extends Activity {
     static final String ORIGIN = "https://audio.invalid";
     static final int AUTH = 41, MIC = 42;
     enum Phase { IDLE, AUTHENTICATING, PERMISSION, READY, ACTIVE, ENDED }
-    Phase phase = Phase.IDLE;
+    volatile Phase phase = Phase.IDLE;
     private final Handler timer = new Handler(Looper.getMainLooper());
     private long deadline;
     private boolean resumed, granted;
     private WebView view;
     private LinearLayout panel;
     Button answer;
+    static final String STAGE="https://ringpermit-private-stage.shuklaabhay075.workers.dev";
+    private String callId;
+    private volatile boolean closed;
+
+    // No arbitrary request paths, origins, IDs or bearer access from JavaScript.
+    public final class PhoneBridge {
+        @JavascriptInterface public String exchange(String op,String sdp) {
+            if (closed || phase!=Phase.ACTIVE || callId==null || !("poll".equals(op) || "answer".equals(op))) return "null";
+            return send(op,sdp);
+        }
+    }
+    private String send(String op,String sdp) {
+        try {
+            Relay relay=Vault.load(this);
+            if (!STAGE.equals(relay.origin)) return "null";
+            org.json.JSONObject body=new org.json.JSONObject().put("op",op).put("id",callId);
+            if ("answer".equals(op)) body.put("sdp",sdp);
+            return relay.call("/voice",body);
+        } catch(Exception failure){return "null";}
+    }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -34,14 +54,19 @@ public final class AudioLabActivity extends Activity {
         setContentView(panel);
         TextView info = new TextView(this);
         info.setText("Local WebRTC test • 30 seconds maximum\nAnswer to unlock and use your microphone. You will hear a quiet tone. Audio stays on this device. No person is connected.");
+        callId=getIntent().getStringExtra("voice");
+        if (callId!=null) {
+            if (!callId.matches("[a-f0-9-]{36}")) { callId=null; end(); return; }
+            info.setText("Incoming voice call from the staging agent. Answer to share microphone audio and network address directly with this peer for up to 30 seconds.");
+        }
         panel.addView(info);
         answer = new Button(this);
-        answer.setText("Answer local test");
+        answer.setText(callId==null?"Answer local test":"Answer voice call");
         answer.setFilterTouchesWhenObscured(true);
         answer.setOnClickListener(v -> accept());
         panel.addView(answer);
         Button hang = new Button(this);
-        hang.setText("Hang up");
+        hang.setText(callId==null?"Hang up":"Decline / hang up");
         hang.setOnClickListener(v -> end());
         panel.addView(hang);
     }
@@ -50,7 +75,7 @@ public final class AudioLabActivity extends Activity {
         if (!resumed || phase != Phase.IDLE || !hasWindowFocus()) return;
         answer.setEnabled(false);
         KeyguardManager lock = getSystemService(KeyguardManager.class);
-        Intent auth = lock.createConfirmDeviceCredentialIntent("RingPermit audio test","Allow one local microphone session");
+        Intent auth = lock.createConfirmDeviceCredentialIntent(callId==null?"RingPermit audio test":"RingPermit voice call","Allow one microphone session");
         if (auth == null || lock.isDeviceLocked()) { end(); return; }
         deadline = SystemClock.elapsedRealtime()+60000;
         timer.postDelayed(this::end,60000);
@@ -94,7 +119,7 @@ public final class AudioLabActivity extends Activity {
         if (!allowed()) { end(); return; }
         phase=Phase.ACTIVE;
         timer.postDelayed(this::end,30000);
-        try (InputStream in=getAssets().open("audio.html")) {
+        try (InputStream in=getAssets().open(callId==null?"audio.html":"voice.html")) {
             ByteArrayOutputStream bytes=new ByteArrayOutputStream();
             byte[] block=new byte[4096];
             for (int n; (n=in.read(block))!=-1;) bytes.write(block,0,n);
@@ -126,6 +151,7 @@ public final class AudioLabActivity extends Activity {
                     if ("ended".equals(title)) timer.post(AudioLabActivity.this::end);
                 }
             });
+            if (callId!=null) view.addJavascriptInterface(new PhoneBridge(),"Phone");
             view.loadDataWithBaseURL(ORIGIN+"/",html,"text/html","UTF-8",null);
             monitor();
         } catch (RuntimeException | IOException failure) { end(); }
@@ -143,6 +169,8 @@ public final class AudioLabActivity extends Activity {
     void end() {
         if (phase==Phase.ENDED) return;
         phase=Phase.ENDED;
+        closed=true;
+        if(callId!=null)new Thread(()->send("end","")).start();
         timer.removeCallbacksAndMessages(null);
         if (view!=null) {
             panel.removeView(view);

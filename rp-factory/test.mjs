@@ -138,11 +138,11 @@ try {
     console.log("PASS private A2A round trip");
     if (process.argv.includes("--serve")) {
       writeFileSync(root + "/client", client, { mode: 0o600, flag: "wx" });
-      console.log("A2A card", path, "Client token file", root + "/client");
       await new Promise((resolve) => {
         process.once("SIGINT", resolve);
         process.once("SIGTERM", resolve);
         children.forEach((c) => c.once("exit", resolve));
+        console.log("A2A card", path, "Client token file", root + "/client");
       });
     }
   }

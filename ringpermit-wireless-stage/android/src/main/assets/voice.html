@@ -1,0 +1,73 @@
+<!doctype html><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; media-src blob:">
+<p id="state">Connecting…</p><audio autoplay></audio>
+<script>
+'use strict';
+// Android supplies only a session-bound device bridge. A trusted agent host
+// supplies agentSignal instead. Neither exposes bearer credentials to this page.
+const agent=typeof window.agentSignal==='function';
+const state=document.querySelector('#state'), player=document.querySelector('audio');
+let pc,stream,ended=false,last=performance.now();
+async function signal(op,sdp){
+  const reply=agent?await window.agentSignal(op,sdp||''):
+      JSON.parse(await window.Phone.exchange(op,sdp||''));
+  if(!reply || reply.error)throw Error('Session unavailable');
+  last=performance.now();
+  return reply;
+}
+function stop(){
+  if(ended)return;
+  ended=true;
+  if(stream)stream.getTracks().forEach(t=>t.stop());
+  if(pc)pc.close();
+  player.srcObject=null;
+  state.textContent='Ended';
+  if(agent)signal('end').catch(()=>{});
+  document.title='ended';
+}
+window.addEventListener('pagehide',stop);
+window.addEventListener('error',stop);
+window.addEventListener('unhandledrejection',stop);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
+setInterval(()=>{if(!ended && performance.now()-last>10000)stop()},500);
+setTimeout(stop,agent?75000:30000);
+async function start(){
+  const first=await signal('poll');
+  if(ended || first.answered || (!agent&&!first.sdp))return stop();
+  stream=await navigator.mediaDevices.getUserMedia({audio:true,video:false});
+  if(ended){stream.getTracks().forEach(t=>t.stop());return}
+  pc=new RTCPeerConnection({iceServers:[]});
+  pc.onconnectionstatechange=()=>{
+    if(['disconnected','closed','failed'].includes(pc.connectionState))stop();
+  };
+  pc.ontrack=e=>{
+    e.track.onended=stop;
+    player.srcObject=e.streams[0];
+    player.play().catch(stop);
+  };
+  const mic=stream.getAudioTracks()[0];
+  mic.onended=mic.onmute=stop;
+  pc.addTrack(mic,stream);
+  if(!agent)await pc.setRemoteDescription({type:'offer',sdp:first.sdp});
+  await pc.setLocalDescription(agent?await pc.createOffer():await pc.createAnswer());
+  if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
+    pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve()};
+  });
+  if(ended)return;
+  await signal(agent?'offer':'answer',pc.localDescription.sdp);
+  state.textContent=agent?'Waiting for an answer…':'Connecting…';
+  async function poll(){
+    if(ended)return;
+    const reply=await signal('poll');
+    if(ended)return;
+    if(agent && reply.sdp && !pc.remoteDescription)
+      await pc.setRemoteDescription({type:'answer',sdp:reply.sdp});
+    if(pc.connectionState==='connected' && !player.paused)
+      state.textContent='Connected to paired peer';
+    if(!ended)setTimeout(poll,1500);
+  }
+  await poll();
+}
+start().catch(stop);
+</script>
