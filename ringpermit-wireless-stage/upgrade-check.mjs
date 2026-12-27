@@ -10,8 +10,18 @@ const base='b813da92100c82c6f5451b9b7c9e41c9247b0a6c';
 const root='ringpermit-wireless-stage/';
 const git=(...args)=>execFileSync('git',args);
 git('merge-base','--is-ancestor',base,'HEAD');
-git('diff','--exit-code',base,'--','wrangler.jsonc','package.json','package-lock.json',
-    'src/index.ts','src/store.ts','src/http.ts','src/mcp.ts','Relay.java');
+git('diff','--exit-code',base,'--','wrangler.jsonc','src/mcp.ts','Relay.java');
+// Reviewed plugin and human-owner changes. Preserve exact file checks in addition to exercising both stores.
+for(const [path,blob] of Object.entries({
+  'package.json':'055f7d76ed4fa97d2a5c65a55fb05df04d61d136',
+  'package-lock.json':'4c4d6634bd43e9e224fe41688ba628bccf2b2c7a',
+  'src/index.ts':'b8182f54a761e06017f49d9cf80a7ca1bde7f5f3',
+  'src/store.ts':'cc17f8f41d39b96b1bd021b5dbbbe7cffc3ccc83',
+  'src/http.ts':'7242cfd10959d1f5da833ad3079eaa33d863acd8',
+  'src/mobile.ts':'f2c83e10fa7b6b405c43b1e282d691faa35c0ee5',
+  'src/human.ts':'bb6cb578697199b2d42cc9abb559fef8c0602ddc',
+  'src/plugin.ts':'7210d5c1159f13deb11ff9a3aaf967f792e1d5f0',
+}))assert.equal(git('hash-object',path).toString().trim(),blob,path);
 const dir=mkdtempSync('.test-dist/upgrade-');
 const agent=randomUUID(),owner=randomUUID();
 let mf;
@@ -48,6 +58,8 @@ try{
   const create=key=>call(api,agent,{title:'Synthetic '+key,expires_in_seconds:120},201,key);
   const first=await create('before');
   await boot('.test-dist/index.mjs');
+  await call('/plugin/mcp',agent,{},404);
+  await call('/mobile/plugin-consent',owner,{enabled:true},401);
   assert.equal((await call('/mobile/status',owner)).registered,true);
   await call('/mobile/pair',code,{},401);
   assert.equal((await create('before')).id,first.id);

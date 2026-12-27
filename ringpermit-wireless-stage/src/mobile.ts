@@ -64,27 +64,89 @@ export class Mobile{
   const latest=current();
   if(latest)this.write("voice",{...latest,alert});
  }
- async send(r:RequestView,d:Binding){
+ async send(r:RequestView,d:Binding,valid=()=>true){
   await this.ctx.storage.sync();
   const deliver=await this.sender.prepare();
   const current=this.read<Binding>("device");
   const ttl=Math.floor((Date.parse(r.expires_at)-Date.now())/1000);
-  if(ttl<1||current?.digest!==d.digest||current.fcm!==d.fcm||this.store.get(r.id).state!=="pending")return;
+  if(!valid()||ttl<1||current?.digest!==d.digest||current.fcm!==d.fcm||this.store.get(r.id).state!=="pending")return;
   const res=await deliver(d.fcm,{request_id:r.id},ttl);
-  this.write("status",{id:r.id,result:res.status});
+  if(this.read<Binding>("device")?.digest===d.digest)this.write("status",{id:r.id,result:res.status});
+  return res.ok;
+ }
+ async completion(key:string,iat:number,exp:number){
+  const consent=this.read<number>("pluginConsent");
+  const device=this.read<Binding>("device");
+  if(!device?.fcm||!consent||iat*1000<consent)return "consent_required";
+  if(!this.sender.configured)return "sender_missing";
+  const valid=()=>this.read<number>("pluginConsent")===consent&&Date.now()<exp*1000
+    &&this.read<Binding>("device")?.digest===device.digest;
+  if((this.read<number>("pluginNext")??0)>Date.now()&&this.read<string>("pluginLast")!==key)return "rate_limited";
+  let fresh=false;
+  const request=await this.store.create(key,{title:"Task complete: acknowledge receipt",expires_in_seconds:120},{
+   beforeInsert:()=>{
+    if(!valid())throw new Error();
+    if((this.read<number>("pluginNext")??0)>Date.now())throw new Error();
+    // Reserve most of the bounded approval ledger for non-plugin requests.
+    const count=this.read<number>("pluginCount")??0;
+    if(count>=100)throw new Error();
+    this.write("pluginCount",count+1);
+    this.write("pluginNext",Date.now()+60000);
+    this.write("pluginLast",key);
+    fresh=true;
+   }
+  });
+  if(!fresh)return "duplicate_no_send";
+  let sent:boolean|undefined;
+  try{
+   sent=await this.send(request,device,valid);
+   if(sent)return "provider_accepted";
+   return sent===false?"provider_rejected":"cancelled";
+  }finally{
+   if(!sent&&this.store.get(request.id).state==="pending")this.store.cancel(request.id);
+  }
+ }
+ private consent(enabled:boolean){
+   if(enabled&&!this.read<Binding>("device")?.fcm)return fault(409,"unregistered");
+   this.write("pluginConsent",enabled?Date.now():0);
+   return response({enabled});
+ }
+ private async deviceAction(revoke:boolean){
+   if(revoke){this.db.exec("DELETE FROM mobile");return response({revoked:true});}
+   const code=random(),digest=await sha256(code);
+   if(this.read("device"))return fault(409,"revoke_first");
+   this.write("invite",{digest,until:Date.now()+300000});
+   return response({code,expires_in:300});
+ }
+ async confirmDevice(action:"invite"|"revoke"|"enable"|"disable",time:number){
+  // Kept outside mobile so a successful unlink or revoke cannot reset replay protection.
+  this.db.exec("CREATE TABLE IF NOT EXISTS human_guard(id INTEGER PRIMARY KEY, auth INTEGER, window INTEGER, attempts INTEGER)");
+  const now=Math.floor(Date.now()/60000);
+  const prior=this.db.exec<{auth:number,window:number,attempts:number}>("SELECT * FROM human_guard WHERE id=1").toArray()[0];
+  if(prior&&time<=prior.auth)return fault(409,"reauthenticate");
+  const attempts=prior&&prior.window>=now?prior.attempts+1:1;
+  if(attempts>5)return fault(429,"rate_limited");
+  this.db.exec("INSERT OR REPLACE INTO human_guard VALUES(1,?,?,?)",time,now,attempts);
+  if(action==="invite")return this.ctx.blockConcurrencyWhile(()=>this.deviceAction(false));
+  if(action==="revoke")return this.deviceAction(true);
+  if(!this.env.PLUGIN_OAUTH)return fault(409,"plugin_disabled");
+  return this.consent(action==="enable");
  }
  async route(req:Request,path:string){
   if(req.headers.has("Origin")||req.headers.get("Sec-Fetch-Site")==="cross-site")return fault(403,"forbidden");
   const op=req.method+" "+path;
+  if(op==="POST /plugin-consent"&&this.env.PLUGIN_OAUTH){
+   if(await authenticate(req,this.env)!=="owner")return fault(403,"forbidden");
+   this.store.rate("owner");
+   const {enabled}=object(await readJSON(req),["enabled"]);
+   if(typeof enabled!=="boolean")return fault(400,"invalid");
+   return this.consent(enabled);
+  }
   if(["POST /invite","POST /revoke","GET /status"].includes(op)){
    if(await authenticate(req,this.env)!=="owner")return fault(403,"forbidden");
    this.store.rate("owner");
    if(path==="/status")return response({paired:!!this.read("device"),registered:!!this.read<Binding>("device")?.fcm,sender:this.sender.configured,last:this.read("status")});
-   if(path==="/revoke"){this.db.exec("DELETE FROM mobile");return response({revoked:true});}
-   if(this.read("device"))return fault(409,"revoke_first");
-   const code=random(),digest=await sha256(code);
-   this.write("invite",{digest,until:Date.now()+300000});
-   return response({code,expires_in:300});
+   return this.deviceAction(path==="/revoke");
   }
   if(op==="POST /voice-agent"){
    if(await authenticate(req,this.env)!=="agent")return fault(403,"forbidden");

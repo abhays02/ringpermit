@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="strict-origin"><title>RingPermit · My phone</title>
+<link rel="stylesheet" href="owner.css"><script defer src="owner.js"></script></head>
+<body><main>
+<header>RingPermit · Private staging</header><h1>Manage my phone</h1>
+<p>Sign in with Google for one action. Confirm only on your own screen. Never send the pairing code to another person or agent.</p>
+<button id="signin" disabled>Sign in with Google</button>
+<section id="controls" hidden>
+<p id="account"></p>
+<button data-action="invite">Create a five-minute pairing code</button>
+<button data-action="revoke">Revoke my phone and pending code</button>
+<button data-action="enable">Allow plugin completion alerts</button>
+<button data-action="disable">Disable plugin completion alerts</button>
+<button id="cancel">Sign out</button>
+</section>
+<p id="status" role="status"></p><code id="code" translate="no"></code>
+<button id="clear" hidden>Hide code</button>
+</main></body></html>
