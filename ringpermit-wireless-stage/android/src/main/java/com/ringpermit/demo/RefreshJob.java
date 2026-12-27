@@ -10,11 +10,13 @@ import org.json.JSONObject;
 public final class RefreshJob extends JobService {
     private final ConcurrentHashMap<Integer,Thread> running=new ConcurrentHashMap<>();
 
-    static void schedule(Context context,String id){
+    static void schedule(Context context,String id){schedule(context,id,0);}
+    static void schedule(Context context,String id,long expiry){
         JobScheduler scheduler=context.getSystemService(JobScheduler.class);
         int key=id.hashCode() & Integer.MAX_VALUE;
         PersistableBundle extras=new PersistableBundle();
         extras.putString("request",id);
+        extras.putLong("voiceExpiry",expiry);
         extras.putLong("created",System.currentTimeMillis());
         JobInfo.Builder job=new JobInfo.Builder(key,new ComponentName(context,RefreshJob.class))
             .setExtras(extras).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY);
@@ -33,6 +35,15 @@ public final class RefreshJob extends JobService {
         Thread worker=new Thread(()->{
             boolean retry=false;
             try {
+                long expiry=params.getExtras().getLong("voiceExpiry",0);
+                if(expiry!=0){
+                    if(expiry<=System.currentTimeMillis())return;
+                    Relay r=Vault.load(this);
+                    if(!AudioLabActivity.STAGE.equals(r.origin))return;
+                    JSONObject live=new JSONObject(r.call("/voice",new JSONObject().put("op","incoming")));
+                    if(!Thread.currentThread().isInterrupted())Wake.showVoice(this,id,expiry,live);
+                    return;
+                }
                 for(JSONObject item:Vault.load(this).refresh().items){
                     if(Thread.currentThread().isInterrupted())break;
                     if(id.equals(item.getString("id")) && Vault.prefs(this).getBoolean("alerts",false))

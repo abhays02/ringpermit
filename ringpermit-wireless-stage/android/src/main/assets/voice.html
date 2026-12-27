@@ -61,6 +61,8 @@ async function start(){
     if(ended)return;
     const reply=await signal('poll');
     if(ended)return;
+    if(agent && !reply.answered && !['queued','provider_accepted'].includes(reply.alert))
+      state.textContent='Push unavailable. Waiting for manual pickup…';
     if(agent && reply.sdp && !pc.remoteDescription)
       await pc.setRemoteDescription({type:'answer',sdp:reply.sdp});
     if(pc.connectionState==='connected' && !player.paused)

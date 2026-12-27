@@ -1,4 +1,4 @@
-import {voice} from "./voice";
+import {voice,type Session} from "./voice";
 import {authenticate,readJSON,response,fault,sha256,object} from "./http";
 import type {Env} from "./http";
 import type {Store,RequestView} from "./store";
@@ -21,14 +21,49 @@ export class Mobile{
   return row?JSON.parse(row.v):undefined;
  }
  write(k:string,v:unknown){this.db.exec("INSERT OR REPLACE INTO mobile VALUES(?,?)",k,JSON.stringify(v));}
+ queueVoice(session:Session):string {
+  const device=this.read<Binding>("device");
+  if(!this.env.FCM_ACCESS_TOKEN)return "sender_missing";
+  if(!device?.fcm)return "device_unregistered";
+  const now=Date.now();
+  if(now<(this.read<number>("voiceCooldown")??0))return "rate_limited";
+  this.write("voiceCooldown",now+60000);
+  // The offer and queue marker are written synchronously before storage.sync resolves.
+  this.ctx.waitUntil(this.sendVoice(session.id,device));
+  return "queued";
+ }
+ async sendVoice(id:string,device:Binding){
+  await this.ctx.storage.sync();
+  const current=()=>{
+   const s=this.read<Session>("voice"),d=this.read<Binding>("device");
+   if(!s || s.id!==id || !s.offer || s.answer || s.ended || s.alert!=="queued" ||
+      d?.digest!==device.digest || d.fcm!==device.fcm)return;
+   return s;
+  };
+  const s=current();
+  if(!s)return;
+  const ttl=Math.floor((s.expires-Date.now())/1000);
+  let alert="expired";
+  if(ttl>=1 && s.agent>Date.now()){
+   try{
+    const res=await this.deliver(device,{voice_id:id,expires_ms:String(s.expires)},ttl);
+    alert=res.ok?"provider_accepted":"provider_rejected";
+   }catch{alert="send_failed";}
+  }
+  const latest=current();
+  if(latest)this.write("voice",{...latest,alert});
+ }
+ deliver(d:Binding,data:Record<string,string>,ttl:number){
+  return fetch("https://fcm.googleapis.com/v1/projects/ringpermit-dev/messages:send",{
+    method:"POST",redirect:"manual",headers:{Authorization:"Bearer "+this.env.FCM_ACCESS_TOKEN,"Content-Type":"application/json"},
+    body:JSON.stringify({message:{token:d.fcm,data,android:{priority:"HIGH",ttl:ttl+"s"}}})
+  });
+ }
  async send(r:RequestView,d:Binding){
   await this.ctx.storage.sync();
   const ttl=Math.floor((Date.parse(r.expires_at)-Date.now())/1000);
   if(ttl<1||this.read<Binding>("device")?.digest!==d.digest||this.store.get(r.id).state!=="pending")return;
-  const res=await fetch("https://fcm.googleapis.com/v1/projects/ringpermit-dev/messages:send",{
-    method:"POST",redirect:"manual",headers:{Authorization:"Bearer "+this.env.FCM_ACCESS_TOKEN,"Content-Type":"application/json"},
-    body:JSON.stringify({message:{token:d.fcm,data:{request_id:r.id},android:{priority:"HIGH",ttl:ttl+"s"}}})
-  });
+  const res=await this.deliver(d,{request_id:r.id},ttl);
   this.write("status",{id:r.id,result:res.status});
  }
  async route(req:Request,path:string){
@@ -49,7 +84,7 @@ export class Mobile{
    const input=await readJSON(req);
    this.store.rate("agent");
    if(!this.read("device"))return fault(409,"unpaired");
-   return voice(this.db,true,input);
+   return voice(this.db,true,input,s=>this.queueVoice(s));
   }
   if(op==="POST /claim"){
    if(await authenticate(req,this.env)!=="agent")return fault(403,"forbidden");

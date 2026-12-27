@@ -1,13 +1,13 @@
 import {fault,object,response} from "./http";
 
-type Session = {
+export type Session = {
   id:string; expires:number; agent:number; phone:number;
-  offer?:string; answer?:string; ended?:boolean;
+  alert?:string; offer?:string; answer?:string; ended?:boolean;
 };
 
 // Called synchronously inside the paired device's Durable Object. Full ICE
 // gathering precedes each SDP upload. No candidate forwarding URLs or trickle.
-export function voice(sql:SqlStorage,agent:boolean,input:unknown) {
+export function voice(sql:SqlStorage,agent:boolean,input:unknown,notify?:(session:Session)=>string) {
   const {op,id,sdp}=object(input,["op","id","sdp"]);
   const now=Date.now();
   const row=sql.exec<{v:string}>("SELECT v FROM mobile WHERE k='voice'").toArray()[0];
@@ -24,7 +24,7 @@ export function voice(sql:SqlStorage,agent:boolean,input:unknown) {
     return response({id:next.id});
   }
   if(op==="incoming" && !agent)
-    return response({id:s?.offer && !s.answer?s.id:null});
+    return response(s?.offer && !s.answer?{id:s.id,expires:s.expires}:{id:null});
   if(!s || s.id!==id || s.ended)return fault(410,"gone");
   if(op==="end"){
     save({...s,offer:undefined,answer:undefined,ended:true});
@@ -39,10 +39,11 @@ export function voice(sql:SqlStorage,agent:boolean,input:unknown) {
     if(s[op]!==undefined && s[op]!==sdp)return fault(409,"already_set");
     if(op==="answer" && !s.offer)return fault(409,"no_offer");
     if(op==="answer" && !s.answer)s.expires=now+30000;
+    if(op==="offer" && !s.offer)s.alert=notify?.(s)??"unavailable";
     s[op]=sdp;
   }else if(op!=="poll")return fault(400,"operation");
   if(agent)s.agent=now+12000;
   else if(s.answer)s.phone=now+12000;
   save(s);
-  return response({sdp:agent?s.answer:s.offer,answered:!!s.answer});
+  return response({alert:agent?s.alert:undefined,sdp:agent?s.answer:s.offer,answered:!!s.answer});
 }

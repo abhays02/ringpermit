@@ -45,7 +45,8 @@ async def main():
         op=pc.localDescription.type
         sdp=pc.localDescription.sdp
         assert '127.0.0.1' in sdp
-        exchange(op,sdp)
+        result=exchange(op,sdp)
+        if agent:assert result["alert"]=="sender_missing"
         exchange(op,sdp)
         try:exchange(op,sdp+'a=x-conflict:1\r\n')
         except (RuntimeError,error.HTTPError):pass
