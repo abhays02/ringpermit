@@ -13,7 +13,7 @@ const messages={
  disable:"Block new plugin alerts? Already submitted messages cannot be recalled."
 };
 async function setup(){
- if(top!==self||location.search||location.hash||location.protocol!=="https:")throw Error();
+ if(location.origin!=="https://ringpermit-owner.shuklaabhay075.workers.dev"||top!==self||location.search||location.hash||location.protocol!=="https:")throw Error();
  const res=await fetch("./config.json",{credentials:"omit",cache:"no-store",redirect:"error"});
  if(!res.ok)throw Error();
  const {apiKey,appId,origin}=await res.json();
