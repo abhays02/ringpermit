@@ -30,6 +30,10 @@ func check(err error) {
 	}
 }
 func main() {
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "Usage: client <relay-id>")
+		os.Exit(2)
+	}
 	h := &http.Client{Transport: localTransport{}, Timeout: 10 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	r, e := h.Get(origin + "/api/.well-known/ringpermit/agent-card.json")
 	check(e)
