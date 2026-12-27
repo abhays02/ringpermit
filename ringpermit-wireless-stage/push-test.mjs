@@ -18,11 +18,16 @@ async function post(path,t,payload){
 try{
  const code=(await post("/mobile/invite",owner,{})).code;
  const secret=(await post("/mobile/pair",code,{})).secret;
+ for(const [route,credential] of [["pair",code],["push",agent],["push",owner]]){
+   const denied=await mf.dispatchFetch("https://test.invalid/mobile/"+route,{method:"POST",headers:{Authorization:"Bearer "+credential,"Content-Type":"application/json"},body:JSON.stringify({fcm:"fixture".repeat(15)})});
+   assert.equal(denied.status,401);
+ }
  await post("/mobile/push",secret,{fcm:"fixture".repeat(15)});
  const create=()=>post("/api/v1/requests",agent,{title:"private"});
  const item=await create();await create();
  await new Promise(r=>setTimeout(r,500));
  assert.equal(sent.length,1);
+ assert.equal(sent[0].token,"fixture".repeat(15));
  assert.deepEqual(sent[0].data,{request_id:item.id});
  assert.equal(sent[0].android.priority,"HIGH");
  assert.ok(parseInt(sent[0].android.ttl)<=120);

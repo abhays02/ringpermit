@@ -46,6 +46,7 @@ claim(409)
 call(m+"/"+sip+"/decision",d,{"decision":"approve"})
 assert claim(200)["granted"]
 claim(409)
+exec(open("bridge_test.py").read())
 call('/mobile/revoke',owner,{})
 call(m,d,None,401)
 print('PASS socket: pairing, role boundaries, push registration without send, replay, concurrency, agent receipt, expiry, revoke')
