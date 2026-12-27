@@ -1,0 +1,6 @@
+body{font:1.05rem/1.5 system-ui;color:#163630;background:#eef4f0;margin:0}
+main{max-width:30rem;margin:6vh auto;padding:2rem;background:white;border-radius:1rem}
+header{font-weight:600;color:#287160}h1{line-height:1.1}
+button{font:inherit;border:none;border-radius:.6rem;margin:.35rem 0;padding:.7rem;width:100%;color:white;background:#145949;cursor:pointer}
+button:disabled{opacity:.5}button[data-action=revoke]{background:#932f33}
+code{overflow-wrap:anywhere;user-select:all;font-size:1rem}
