@@ -1,0 +1,10 @@
+{
+ "name":"ringpermit-private-stage",
+ "main":"src/index.ts",
+ "compatibility_date":"2025-10-01",
+ "workers_dev":true,
+ "preview_urls":false,
+ "observability":{"enabled":false},
+ "durable_objects":{"bindings":[{"name":"RELAY","class_name":"RingPermitStore"}]},
+ "migrations":[{"tag":"v1","new_sqlite_classes":["RingPermitStore"]}]
+}
