@@ -11,7 +11,7 @@ final class Vault {
   KeyStore ks=KeyStore.getInstance("AndroidKeyStore");ks.load(null);
   if(ks.containsAlias("rp4"))return (SecretKey)ks.getKey("rp4",null);
   KeyGenerator g=KeyGenerator.getInstance("AES","AndroidKeyStore");
-  g.init(new KeyGenParameterSpec.Builder("rp4",3).setBlockModes("GCM").setEncryptionPaddings("NoPadding").build());
+  g.init(new KeyGenParameterSpec.Builder("rp4",KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT).setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).build());
   return g.generateKey();
  }
  static void save(Context c,String url,String secret)throws Exception{

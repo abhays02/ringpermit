@@ -31,7 +31,7 @@ public class WirelessActivity extends Activity {
    status=text(server==null?"Pair with your own staging Worker. Use a five-minute invitation from its owner.":"Paired with "+server,16);
    if(server==null){
      EditText url=new EditText(this);url.setHint("https://ringpermit-private-stage.…workers.dev");url.setSingleLine();panel.addView(url);
-     EditText code=new EditText(this);code.setHint("One-time pairing code");code.setInputType(129);code.setSaveEnabled(false);code.setImportantForAutofill(2);panel.addView(code);
+     EditText code=new EditText(this);code.setHint("One-time pairing code");code.setInputType(129);code.setSaveEnabled(false);code.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);panel.addView(code);
      button("Pair this phone",v->{
        String host=url.getText().toString().trim(),invite=code.getText().toString().trim();
        code.setText("");v.setEnabled(false);
@@ -42,14 +42,14 @@ public class WirelessActivity extends Activity {
      });return;
    }
    button("Review pending requests",v->{
-     if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
+     if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)
        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},8);
      else startActivity(new Intent(this,MainActivity.class));
    });
    text("Leave review open for 10-second checks. To wake the phone in the background, import the Android client file and enable Firebase alerts.",16);
    choose=button("Choose Firebase Android file",v->startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"),7));
    register=button("Enable background alerts",v->{
-     if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=0)
+     if(Build.VERSION.SDK_INT>=33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS")!=android.content.pm.PackageManager.PERMISSION_GRANTED)
        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},9);
      else connect();
    });
