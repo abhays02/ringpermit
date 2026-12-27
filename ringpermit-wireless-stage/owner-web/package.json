@@ -3,11 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild owner.js --bundle --minify --outfile=dist/owner.js && cp index.html owner.css dist/",
-    "pages": "node pages.mjs"
+    "build": "node assets.mjs"
   },
   "dependencies": {
     "esbuild": "0.28.2",
     "firebase": "13.5.1"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
   }
 }

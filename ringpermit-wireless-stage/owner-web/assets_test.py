@@ -3,14 +3,14 @@ import os, shutil, subprocess, tempfile, json
 from pathlib import Path
 with tempfile.TemporaryDirectory() as tmp:
     root=Path(tmp)
-    for f in ["pages.mjs","owner.js","owner.css","index.html","_headers","browser_test.py"]:
+    for f in ["assets.mjs","owner.js","owner.css","index.html","_headers","browser_test.py"]:
         shutil.copy(f,root)
     (root/"node_modules").symlink_to(Path("node_modules").resolve())
-    env=dict(PATH=os.environ["PATH"],CF_PAGES_BRANCH="pages/owner",OWNER_ORIGIN="https://owner-fixture.pages.dev",
+    env=dict(PATH=os.environ["PATH"],WORKERS_CI_BRANCH="stage/owner-web",
              FIREBASE_WEB_API_KEY="AIza"+"x"*35,FIREBASE_WEB_APP_ID="1:123:web:abcdef")
-    for changes in [{"CF_PAGES_BRANCH":"main"},{"OWNER_ORIGIN":"https://alias.owner-fixture.pages.dev"},
+    for changes in [{"WORKERS_CI_BRANCH":"main"},{"WORKERS_CI_BRANCH":"preview"},
                     {"FIREBASE_WEB_API_KEY":""},{"FIREBASE_WEB_APP_ID":"invalid"},{}]:
-        result=subprocess.run(["node","pages.mjs"],cwd=root,env=env|changes,capture_output=True)
+        result=subprocess.run(["node","assets.mjs"],cwd=root,env=env|changes,capture_output=True)
         assert (result.returncode==0)==(not changes)
     out=root/"dist"
     assert {f.name for f in out.iterdir()}=={"config.json","index.html","owner.css","owner.js","404.html","_headers"}

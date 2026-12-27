@@ -1,9 +1,8 @@
 import {build} from "esbuild";
 import {copyFile,mkdir,readdir,writeFile} from "node:fs/promises";
-const {CF_PAGES_BRANCH,OWNER_ORIGIN:origin,FIREBASE_WEB_API_KEY:apiKey,FIREBASE_WEB_APP_ID:appId}=process.env;
-if(CF_PAGES_BRANCH!=="pages/owner")throw Error("Production branch required");
-if(!/^https:\/\/[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.pages\.dev$/.test(origin??""))
- throw Error("Canonical Pages origin required");
+const origin="https://ringpermit-owner.shuklaabhay075.workers.dev";
+const {WORKERS_CI_BRANCH,FIREBASE_WEB_API_KEY:apiKey,FIREBASE_WEB_APP_ID:appId}=process.env;
+if(WORKERS_CI_BRANCH!=="stage/owner-web")throw Error("Production branch required");
 if(!/^AIza[\w-]{35}$/.test(apiKey??"")||!/^1:\d+:web:[a-f0-9]+$/.test(appId??""))
  throw Error("Firebase web app fields required");
 await mkdir("dist",{recursive:true});

@@ -3,7 +3,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 from urllib.parse import urlsplit
 
-origin = "https://owner-fixture.pages.dev"
+origin = "https://ringpermit-owner.shuklaabhay075.workers.dev"
 fixture = """
 const initializeApp=x=>x, initializeAuth=()=>({}), inMemoryPersistence={}, browserPopupRedirectResolver={};
 class GoogleAuthProvider { setCustomParameters(){} }
@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         requests, unexpected = [], []
         def route(r):
             url = urlsplit(r.request.url)
-            if url.hostname == "owner-fixture.pages.dev":
+            if url.hostname in ("ringpermit-owner.shuklaabhay075.workers.dev","other.invalid"):
                 if url.path == "/config.json":
                     if Path("dist/config.json").exists():
                         return r.fulfill(path="dist/config.json")
@@ -39,6 +39,12 @@ with sync_playwright() as pw:
             unexpected.append(url.hostname)
             r.abort()
         page.route("**/*",route)
+        page.goto("https://other.invalid/")
+        page.wait_for_selector("#status:not(:empty)")
+        assert page.is_disabled("#signin") and not requests
+        page.goto(origin+"?unexpected")
+        page.wait_for_selector("#status:not(:empty)")
+        assert page.is_disabled("#signin") and not requests
         page.goto(origin)
         page.wait_for_selector("#signin:enabled",timeout=5000)
         assert not requests and not unexpected and page.is_hidden("#controls")
