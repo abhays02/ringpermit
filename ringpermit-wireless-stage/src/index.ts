@@ -1,3 +1,4 @@
+import {ownerPath,pairing} from "./pin";
 import {human,humanPath} from "./human";
 import {plugin, resource, discovery} from "./plugin";
 import { Mobile } from "./mobile";
@@ -34,6 +35,7 @@ export class RingPermitStore extends DurableObject<Env> {
  async fetch(request:Request):Promise<Response>{
    try {
      const url=new URL(request.url);
+     if(ownerPath(url.pathname))return await pairing(request,this.env,this.ctx,()=>this.mobile.pinInvite());
      if(url.pathname===humanPath)return await human(request,this.env,this.mobile);
      if(url.pathname===resource||url.pathname===discovery)return await plugin(request,this.env,this.mobile);
      if(url.pathname.startsWith("/mobile/"))return await this.mobile.route(request,url.pathname.slice(7));
@@ -72,7 +74,7 @@ const worker={
        const stub=env.RELAY.get(env.RELAY.idFromName(singleton));
        return protect(await stub.fetch(request));
      }
-     if((path.startsWith("/mobile/")||path===humanPath||path===resource||path===discovery) && configured(env))return protect(await env.RELAY.get(env.RELAY.idFromName(singleton)).fetch(request));
+     if((path.startsWith("/mobile/")||ownerPath(path)||path===humanPath||path===resource||path===discovery) && configured(env))return protect(await env.RELAY.get(env.RELAY.idFromName(singleton)).fetch(request));
      if(unsupported(path))return protect(fault(501,"a2a_not_implemented"));
      // Known dynamic routes fail closed, never fall through to a static asset.
      if(dynamic(path)){

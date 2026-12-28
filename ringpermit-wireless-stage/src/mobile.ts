@@ -111,6 +111,7 @@ export class Mobile{
    this.write("pluginConsent",enabled?Date.now():0);
    return response({enabled});
  }
+ pinInvite(){return this.deviceAction(false)}
  private async deviceAction(revoke:boolean){
    if(revoke){this.db.exec("DELETE FROM mobile");return response({revoked:true});}
    const code=random(),digest=await sha256(code);

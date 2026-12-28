@@ -6,7 +6,7 @@ import {build} from 'esbuild';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import assert from 'node:assert/strict';
 
-const base='b813da92100c82c6f5451b9b7c9e41c9247b0a6c';
+const base=process.argv.includes('--active')?'29df40927de7e2174c1f4a19f419341aa76129f4':'b813da92100c82c6f5451b9b7c9e41c9247b0a6c';
 const root='ringpermit-wireless-stage/';
 const git=(...args)=>execFileSync('git',args);
 git('merge-base','--is-ancestor',base,'HEAD');
@@ -15,11 +15,12 @@ git('diff','--exit-code',base,'--','wrangler.jsonc','src/mcp.ts','Relay.java');
 for(const [path,blob] of Object.entries({
   'package.json':'055f7d76ed4fa97d2a5c65a55fb05df04d61d136',
   'package-lock.json':'4c4d6634bd43e9e224fe41688ba628bccf2b2c7a',
-  'src/index.ts':'b8182f54a761e06017f49d9cf80a7ca1bde7f5f3',
+  'src/index.ts':'6eb6145f4f80c194b24a2d703aad20ee6699df50',
   'src/store.ts':'cc17f8f41d39b96b1bd021b5dbbbe7cffc3ccc83',
-  'src/http.ts':'7242cfd10959d1f5da833ad3079eaa33d863acd8',
-  'src/mobile.ts':'f2c83e10fa7b6b405c43b1e282d691faa35c0ee5',
+  'src/http.ts':'c160e9d6b55ef4ef093be2a19b9dd3ced49dd3ab',
+  'src/mobile.ts':'b57b2910222c8d030f2fff6cf9a7e7654ab0b13f',
   'src/human.ts':'bb6cb578697199b2d42cc9abb559fef8c0602ddc',
+  'src/pin.ts':'7e17d6e7c2baa182bc17bf8aa9e1a91cb86a5ac8',
   'src/plugin.ts':'7210d5c1159f13deb11ff9a3aaf967f792e1d5f0',
 }))assert.equal(git('hash-object',path).toString().trim(),blob,path);
 const dir=mkdtempSync('.test-dist/upgrade-');
@@ -45,7 +46,7 @@ async function call(path,token,body,status=200,key='upgrade'){
   return res.json();
 }
 try{
-  for(const file of ['index','store','mobile','mcp','http'])
+  for(const file of ['index','store','mobile','mcp','http',...(process.argv.includes('--active')?['human','sender','voice','plugin']:[])])
     writeFileSync(dir+'/'+file+'.ts',git('show',base+':'+root+'src/'+file+'.ts'));
   const old=dir+'/old.mjs';
   await build({entryPoints:[dir+'/index.ts'],outfile:old,format:'esm',bundle:true,

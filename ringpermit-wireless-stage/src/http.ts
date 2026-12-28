@@ -1,4 +1,5 @@
 export interface Env {
+  PAIRING_ACCESS?: string;
   HUMAN_OWNER?: string;
   PLUGIN_OAUTH?: string;
   RELAY: DurableObjectNamespace;
