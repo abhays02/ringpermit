@@ -41,6 +41,7 @@ public class WirelessActivity extends Activity {
        }).start();
      });return;
    }
+   button("Task messages and replies",v->startActivity(new Intent(this,ThreadActivity.class)));
    button("Check for voice call",v->{
      v.setEnabled(false);
      new Thread(()->{

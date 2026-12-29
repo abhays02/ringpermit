@@ -23,7 +23,9 @@ final class Relay {
             h.setConnectTimeout(4000);
             h.setReadTimeout(5000);
             h.setUseCaches(false);
-            h.setRequestProperty("Authorization","Bearer "+token);
+            // Invite codes are hex; normalize only the pairing request, not stored device credentials.
+            String bearer="/pair".equals(path) ? token.toLowerCase(Locale.ROOT) : token;
+            h.setRequestProperty("Authorization","Bearer "+bearer);
             if(payload!=null){
                 byte[] body=payload.toString().getBytes("UTF-8");
                 h.setRequestMethod("POST");

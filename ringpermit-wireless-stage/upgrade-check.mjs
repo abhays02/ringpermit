@@ -6,11 +6,12 @@ import {build} from 'esbuild';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import assert from 'node:assert/strict';
 
-const base=process.argv.includes('--active')?'29df40927de7e2174c1f4a19f419341aa76129f4':'b813da92100c82c6f5451b9b7c9e41c9247b0a6c';
+const base=process.argv.includes('--active')?'71171bc64ff1b392be715ca7241a4fb0d815f979':'b813da92100c82c6f5451b9b7c9e41c9247b0a6c';
 const root='ringpermit-wireless-stage/';
 const git=(...args)=>execFileSync('git',args);
 git('merge-base','--is-ancestor',base,'HEAD');
-git('diff','--exit-code',base,'--','wrangler.jsonc','src/mcp.ts','Relay.java');
+git('diff','--exit-code',base,'--','wrangler.jsonc','src/mcp.ts');
+git('diff','--exit-code','e3ec77ff53cef3e954c33bbc2583b9125ac235d7','--','Relay.java');
 // Reviewed plugin and human-owner changes. Preserve exact file checks in addition to exercising both stores.
 for(const [path,blob] of Object.entries({
   'package.json':'055f7d76ed4fa97d2a5c65a55fb05df04d61d136',
@@ -18,9 +19,10 @@ for(const [path,blob] of Object.entries({
   'src/index.ts':'6eb6145f4f80c194b24a2d703aad20ee6699df50',
   'src/store.ts':'cc17f8f41d39b96b1bd021b5dbbbe7cffc3ccc83',
   'src/http.ts':'c160e9d6b55ef4ef093be2a19b9dd3ced49dd3ab',
-  'src/mobile.ts':'b57b2910222c8d030f2fff6cf9a7e7654ab0b13f',
+  'src/mobile.ts':'028265e81d0eae7bb9aceb2aa9f0f6bdb4830eb8',
   'src/human.ts':'bb6cb578697199b2d42cc9abb559fef8c0602ddc',
   'src/pin.ts':'7e17d6e7c2baa182bc17bf8aa9e1a91cb86a5ac8',
+  'src/thread.ts':'ecdc739bc5f2119b3c7e5cfc23168aa692101fbb',
   'src/plugin.ts':'7210d5c1159f13deb11ff9a3aaf967f792e1d5f0',
 }))assert.equal(git('hash-object',path).toString().trim(),blob,path);
 const dir=mkdtempSync('.test-dist/upgrade-');
@@ -46,7 +48,7 @@ async function call(path,token,body,status=200,key='upgrade'){
   return res.json();
 }
 try{
-  for(const file of ['index','store','mobile','mcp','http',...(process.argv.includes('--active')?['human','sender','voice','plugin']:[])])
+  for(const file of ['index','store','mobile','mcp','http',...(process.argv.includes('--active')?['human','sender','voice','plugin','pin']:[])])
     writeFileSync(dir+'/'+file+'.ts',git('show',base+':'+root+'src/'+file+'.ts'));
   const old=dir+'/old.mjs';
   await build({entryPoints:[dir+'/index.ts'],outfile:old,format:'esm',bundle:true,

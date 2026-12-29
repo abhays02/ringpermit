@@ -1,3 +1,4 @@
+import {thread} from "./thread";
 import {Sender,type SenderEnv} from "./sender";
 import {voice,type Session} from "./voice";
 import {authenticate,readJSON,response,fault,sha256,object} from "./http";
@@ -149,6 +150,13 @@ export class Mobile{
    if(path==="/status")return response({paired:!!this.read("device"),registered:!!this.read<Binding>("device")?.fcm,sender:this.sender.configured,last:this.read("status")});
    return this.deviceAction(path==="/revoke");
   }
+  if(op==="POST /thread-agent"){
+   if(await authenticate(req,this.env)!=="agent")return fault(403,"forbidden");
+   const command=await readJSON(req);
+   this.store.rate("agent");
+   if(!this.read("device"))return fault(409,"unpaired");
+   return thread(this.db,true,command);
+  }
   if(op==="POST /voice-agent"){
    if(await authenticate(req,this.env)!=="agent")return fault(403,"forbidden");
    const input=await readJSON(req);
@@ -180,6 +188,7 @@ export class Mobile{
   const d=this.read<Binding>("device");
   if(!d||d.digest!==digest)return fault(401,"revoked");
   this.store.rate("owner");
+  if(op==="POST /thread")return thread(this.db,false,data);
   if(op==="POST /voice")return voice(this.db,false,data);
   if(op==="POST /unlink"){this.db.exec("DELETE FROM mobile");return response({revoked:true});}
   if(op==="POST /push"){
