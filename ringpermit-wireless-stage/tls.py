@@ -20,12 +20,15 @@ with tempfile.TemporaryDirectory() as tmp:
  server.socket=ctx.wrap_socket(server.socket,server_side=True)
  threading.Thread(target=server.serve_forever,daemon=True).start()
  jar='../json-20240303.jar'
- run('../jdk/bin/javac','-cp',jar,'-d',tmp,'Device.java','Relay.java')
+ run('../jdk/bin/javac','-cp',jar,'-d',tmp,'Device.java','android/src/main/java/com/ringpermit/demo/Relay.java')
+ # A copied invitation may use uppercase hex. Actual Worker still requires lowercase Bearer hex.
  code=call(invite,owner,{})['code']
+ assert code != code.upper(), 'test invite needs at least one hex letter'
+ code=code.upper()
  p=subprocess.Popen(['../jdk/bin/java','-Djdk.net.hosts.file='+tmp+'/hosts','-Djavax.net.ssl.trustStore='+tmp+'/trust','-Djavax.net.ssl.trustStorePassword=changeit','-cp',tmp+':'+jar,'com.ringpermit.demo.Device'],env=dict(os.environ,INVITE=code),stdin=subprocess.PIPE,stdout=subprocess.PIPE)
  assert p.stdout.readline().strip()==b'paired'
  rid=call(a,agent,item,201,'tls')['id']
  assert p.communicate(b'x',timeout=15)[0].strip()==b'done' and p.returncode==0
  assert call(a+'/'+rid,agent)['state']=='rejected'
  server.shutdown()
- print('PASS Android Relay.java over certificate-verified local HTTPS to workerd, agent observed rejection')
+ print('PASS Android Relay.java upper-case invitation over certificate-verified local HTTPS to workerd, agent observed rejection')
