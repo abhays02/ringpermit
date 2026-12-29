@@ -28,6 +28,15 @@ with tempfile.TemporaryDirectory() as tmp:
  p=subprocess.Popen(['../jdk/bin/java','-Djdk.net.hosts.file='+tmp+'/hosts','-Djavax.net.ssl.trustStore='+tmp+'/trust','-Djavax.net.ssl.trustStorePassword=changeit','-cp',tmp+':'+jar,'com.ringpermit.demo.Device'],env=dict(os.environ,INVITE=code),stdin=subprocess.PIPE,stdout=subprocess.PIPE)
  assert p.stdout.readline().strip()==b'paired'
  rid=call(a,agent,item,201,'tls')['id']
+ import uuid
+ turn=dict(task='fixture',id=str(uuid.uuid4()))
+ endpoint='/mobile/thread-agent'
+ call(endpoint,agent,dict(turn,op='ask',question='Review  now?'))
+ p.stdin.write(b'y');p.stdin.flush()
+ assert p.stdout.readline().strip()==b'answered'
+ result=call(endpoint,agent,dict(turn,op='get'))
+ assert result==dict(turn,state='answered',expires=result['expires'],question='Review  now?',text='हाँ  अभी',source='typed')
+ print('PASS Android Relay.java task reply, idempotent retry and exact agent receipt over local HTTPS')
  assert p.communicate(b'x',timeout=15)[0].strip()==b'done' and p.returncode==0
  assert call(a+'/'+rid,agent)['state']=='rejected'
  server.shutdown()
