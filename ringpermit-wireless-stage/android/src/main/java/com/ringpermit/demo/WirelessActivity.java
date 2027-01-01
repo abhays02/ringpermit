@@ -41,6 +41,7 @@ public class WirelessActivity extends Activity {
        }).start();
      });return;
    }
+   button("Persistent agent chat",v->startActivity(new Intent(this,ChatActivity.class)));
    button("Task messages and replies",v->startActivity(new Intent(this,ThreadActivity.class)));
    button("Check for voice call",v->{
      v.setEnabled(false);
