@@ -15,6 +15,7 @@
         <meta-data android:name="com.google.firebase.messaging.default_notification_channel_id" android:value="test_push"/>
         <service android:name=".RefreshJob" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="true"/>
         <service android:name=".Wake" android:exported="false"><intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT"/></intent-filter></service>
+        <activity android:name=".ChatActivity" android:exported="false" android:excludeFromRecents="true"/>
         <activity android:name=".ThreadActivity" android:exported="false" android:excludeFromRecents="true"/>
         <activity android:name=".AudioLabActivity" android:exported="false" android:excludeFromRecents="true"/>
         <activity android:name=".MainActivity" android:exported="false"/>

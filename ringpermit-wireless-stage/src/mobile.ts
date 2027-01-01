@@ -1,3 +1,4 @@
+import {Chat} from "./chat";
 import {thread} from "./thread";
 import {Sender,type SenderEnv} from "./sender";
 import {voice,type Session} from "./voice";
@@ -9,10 +10,12 @@ type Binding={digest:string,fcm:string,since:number};
 export class Mobile{
  private sender:Sender;
  private db:SqlStorage;
+ private chat:Chat;
  constructor(private ctx:DurableObjectState,private env:Env & SenderEnv,private store:Store){
   this.sender=new Sender(env);
   this.db=ctx.storage.sql;
   this.db.exec("CREATE TABLE IF NOT EXISTS mobile(k TEXT PRIMARY KEY,v TEXT)");
+  this.chat=new Chat(ctx.storage);
   store.onCreated=r=>{
    const device=this.read<Binding>("device");
    if(device?.fcm && this.sender.configured){
@@ -113,8 +116,11 @@ export class Mobile{
    return response({enabled});
  }
  pinInvite(){return this.deviceAction(false)}
+ private clearPairing(){
+  this.ctx.storage.transactionSync(()=>{this.chat.clear();this.db.exec("DELETE FROM mobile");});
+ }
  private async deviceAction(revoke:boolean){
-   if(revoke){this.db.exec("DELETE FROM mobile");return response({revoked:true});}
+   if(revoke){this.clearPairing();return response({revoked:true});}
    const code=random(),digest=await sha256(code);
    if(this.read("device"))return fault(409,"revoke_first");
    this.write("invite",{digest,until:Date.now()+300000});
@@ -150,6 +156,15 @@ export class Mobile{
    if(path==="/status")return response({paired:!!this.read("device"),registered:!!this.read<Binding>("device")?.fcm,sender:this.sender.configured,last:this.read("status")});
    return this.deviceAction(path==="/revoke");
   }
+  if(op==="POST /chat-agent"){
+   if(await authenticate(req,this.env)!=="agent")return fault(403,"forbidden");
+   const device=this.read<Binding>("device");
+   if(!device)return fault(409,"unpaired");
+   const command=await readJSON(req);
+   if(this.read<Binding>("device")?.digest!==device.digest)return fault(409,"unpaired");
+   this.store.rate("agent");
+   return this.chat.command(true,command);
+  }
   if(op==="POST /thread-agent"){
    if(await authenticate(req,this.env)!=="agent")return fault(403,"forbidden");
    const command=await readJSON(req);
@@ -180,17 +195,17 @@ export class Mobile{
    const secret=random(),hash=await sha256(secret);
    const invite=this.read<{digest:string,until:number}>("invite");
    if(!invite||invite.digest!==digest||invite.until<=Date.now()||this.read("device"))return fault(401,"invalid_invite");
-   this.db.exec("DELETE FROM mobile");
-   this.write("device",{digest:hash,fcm:"",since:Date.now()});
+   this.ctx.storage.transactionSync(()=>{this.chat.clear();this.db.exec("DELETE FROM mobile");this.write("device",{digest:hash,fcm:"",since:Date.now()});});
    return response({secret});
   }
   const data=req.method==="POST"?await readJSON(req):null;
   const d=this.read<Binding>("device");
   if(!d||d.digest!==digest)return fault(401,"revoked");
   this.store.rate("owner");
+  if(op==="POST /chat")return this.chat.command(false,data);
   if(op==="POST /thread")return thread(this.db,false,data);
   if(op==="POST /voice")return voice(this.db,false,data);
-  if(op==="POST /unlink"){this.db.exec("DELETE FROM mobile");return response({revoked:true});}
+  if(op==="POST /unlink"){this.clearPairing();return response({revoked:true});}
   if(op==="POST /push"){
    const {fcm}=object(data,["fcm"]);
    if(typeof fcm!=="string"||!/^[-_a-zA-Z0-9:]{60,4096}$/.test(fcm))return fault(400,"invalid");
